@@ -109,6 +109,7 @@
     <div class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
         <div class="modal-head"><h3>{{ editando ? 'Editar escuela' : 'Nueva escuela' }}</h3><button class="modal-close" type="button" (click)="showModal = false" aria-label="Cerrar"><mat-icon>close</mat-icon></button></div>
         <div class="modal-body">
+            <app-llenar-ia *ngIf="!editando" formulario="escuela" (llenado)="aplicarIa($event)"></app-llenar-ia>
             <div class="form-field"><label>Código MINEDUC</label><input [(ngModel)]="formulario.codigoMineduc" [readonly]="!!editando" [disabled]="!!editando" required></div>
             <div class="form-field"><label>Nombre</label><input [(ngModel)]="formulario.nombre" required></div>
             <div class="form-row cols-2">

@@ -10,12 +10,14 @@ import { ConfirmModal } from '../../../../shared/components/ui/confirm-modal/con
 import { AuthService } from '../../../../core/services/auth';
 import { UsersService } from '../../../../core/services/users';
 import { finalize } from 'rxjs';
+import { LlenarIa } from '../../../../shared/components/ui/llenar-ia/llenar-ia';
+import { LlenadoIa, aplicarCampos } from '../../../../core/services/ia';
 import { NIVELES, NIVEL_LABELS, Nivel, limpiarMatricula, sumaMatricula } from '../../../../core/models/niveles';
 
 @Component({
   selector: 'app-escuela-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, PageHeader, Loading, EmptyState, ConfirmModal],
+  imports: [CommonModule, FormsModule, MatIconModule, PageHeader, Loading, EmptyState, ConfirmModal, LlenarIa],
   templateUrl: './escuela-list.html',
   styleUrls: ['./escuela-list.scss'],
 })
@@ -99,6 +101,17 @@ export class EscuelaList implements OnInit {
       matriculaNiveles: { ...(escuela.matriculaNiveles ?? {}) } as Partial<Record<Nivel, number | null>>,
     };
     this.showModal = true;
+  }
+
+  /** Valores que la IA leyó del documento; la matrícula viene por nivel. */
+  aplicarIa(campos: LlenadoIa['campos']): void {
+    const { matriculaNiveles, ...resto } = this.formulario;
+    aplicarCampos(resto, campos);
+    for (const nivel of NIVELES) {
+      const valor = campos[`matricula_${nivel}`];
+      if (typeof valor === 'number') matriculaNiveles[nivel] = valor;
+    }
+    this.formulario = { ...resto, matriculaNiveles };
   }
 
   verDetalle(escuela: any): void {

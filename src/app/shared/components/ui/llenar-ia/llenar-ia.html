@@ -1,0 +1,44 @@
+@if (visible()) {
+  @switch (estado()) {
+    @case ('manual') {
+      <button type="button" class="ia-volver" (click)="usarDocumento()">
+        <mat-icon>description</mat-icon> Llenar con un documento
+      </button>
+    }
+    @default {
+      <section class="ia-caja" [class.ia-error]="estado() === 'error'" aria-live="polite">
+        @switch (estado()) {
+          @case ('eleccion') {
+            <p class="ia-titulo"><mat-icon>auto_awesome</mat-icon> Sube un documento y lleno lo que encuentre</p>
+            <p class="ia-sub">Por ejemplo: {{ documento() }}. PDF o foto.</p>
+          }
+          @case ('leyendo') {
+            <p class="ia-titulo"><span class="ia-giro" aria-hidden="true"></span> Leyendo {{ archivo() }}…</p>
+            <p class="ia-sub">Puede tardar un poco. Si prefieres, sigue a mano.</p>
+          }
+          @case ('listo') {
+            <p class="ia-titulo"><mat-icon>check_circle</mat-icon> {{ mensaje() }}</p>
+            @if (faltan().length) {
+              <p class="ia-sub"><strong>Completa a mano:</strong> {{ faltan().join(', ') }}.</p>
+            }
+          }
+          @case ('error') {
+            <p class="ia-titulo"><mat-icon>error_outline</mat-icon> {{ mensaje() }}</p>
+          }
+        }
+        <div class="ia-botones">
+          @if (estado() !== 'leyendo') {
+            <label class="btn-primary ia-subir">
+              <mat-icon>upload_file</mat-icon>
+              {{ estado() === 'eleccion' ? 'Subir documento' : 'Subir otro' }}
+              <input type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" (change)="elegir($event)">
+            </label>
+          }
+          @if (estado() !== 'listo') {
+            <button type="button" class="btn-secondary" (click)="manual()">Llenar a mano</button>
+          }
+        </div>
+      </section>
+    }
+  }
+}

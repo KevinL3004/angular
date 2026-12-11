@@ -11,13 +11,15 @@ import { PageHeader } from '../../../../shared/components/ui/page-header/page-he
 import { Loading } from '../../../../shared/components/ui/loading/loading';
 import { EmptyState } from '../../../../shared/components/ui/empty-state/empty-state';
 import { ConfirmModal } from '../../../../shared/components/ui/confirm-modal/confirm-modal';
+import { LlenarIa } from '../../../../shared/components/ui/llenar-ia/llenar-ia';
+import { LlenadoIa, aplicarCampos } from '../../../../core/services/ia';
 
 type Pestana = 'asignar' | 'periodos' | 'montos';
 
 @Component({
   selector: 'app-planificacion-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MatIconModule, PageHeader, Loading, EmptyState, ConfirmModal],
+  imports: [CommonModule, FormsModule, RouterModule, MatIconModule, PageHeader, Loading, EmptyState, ConfirmModal, LlenarIa],
   templateUrl: './planificacion-page.html',
   styleUrls: ['./planificacion-page.scss'],
 })
@@ -226,4 +228,22 @@ export class PlanificacionPage implements OnInit {
     return Number(m.montoDiarioQ) !== Number(m.valor);
   }
 
+  // ---------- Llenado con IA ----------
+
+  aplicarIaPeriodo(campos: LlenadoIa['campos']): void {
+    if (!this.periodoForm) return;
+    aplicarCampos(this.periodoForm, campos);
+    const anio = Number(String(campos['fechaInicio'] ?? '').slice(0, 4));
+    if (!this.periodoForm.id && anio >= 2020) this.periodoForm.anio = anio;
+    this.cdr.markForCheck();
+  }
+
+  /** Pone en cada nivel el monto leído; la técnico revisa y guarda cada uno. */
+  aplicarIaMontos(campos: LlenadoIa['campos']): void {
+    for (const m of this.montos) {
+      const valor = campos[m.nivel];
+      if (typeof valor === 'number') m.valor = valor;
+    }
+    this.cdr.markForCheck();
+  }
 }

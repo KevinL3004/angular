@@ -10,11 +10,13 @@ import { PageHeader } from '../../../../shared/components/ui/page-header/page-he
 import { Loading } from '../../../../shared/components/ui/loading/loading';
 import { EmptyState } from '../../../../shared/components/ui/empty-state/empty-state';
 import { ConfirmModal } from '../../../../shared/components/ui/confirm-modal/confirm-modal';
+import { LlenarIa } from '../../../../shared/components/ui/llenar-ia/llenar-ia';
+import { LlenadoIa, aplicarCampos } from '../../../../core/services/ia';
 
 @Component({
   selector: 'app-alimento-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MatIconModule, PageHeader, Loading, EmptyState, ConfirmModal],
+  imports: [CommonModule, FormsModule, RouterModule, MatIconModule, PageHeader, Loading, EmptyState, ConfirmModal, LlenarIa],
   templateUrl: './alimento-list.html',
   styleUrls: ['./alimento-list.scss'],
 })
@@ -155,6 +157,11 @@ export class AlimentoList implements OnInit {
       a.nombre.toLowerCase().includes(q) ||
       a.grupo.toLowerCase().includes(q)
     );
+  }
+
+  aplicarIa(campos: LlenadoIa['campos']): void {
+    aplicarCampos(this.nuevo, campos);
+    this.cdr.markForCheck();
   }
 
   guardar(): void {

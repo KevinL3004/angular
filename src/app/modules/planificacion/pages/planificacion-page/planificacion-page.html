@@ -161,6 +161,7 @@
     <section *ngIf="pestana === 'montos'" class="card">
         <p class="hint">Monto diario por estudiante inscrito. Los valores iniciales vienen del Decreto 12-2021. Cámbialos si el Mineduc publica otros.</p>
         <div class="alert success" *ngIf="aviso" role="status"><mat-icon>check_circle</mat-icon> {{ aviso }}</div>
+        <app-llenar-ia formulario="montos" (llenado)="aplicarIaMontos($event)"></app-llenar-ia>
         <div class="montos">
             <div class="monto" *ngFor="let m of montos">
                 <label [for]="'monto-' + m.nivel">{{ nombreNivel(m.nivel) }}</label>
@@ -190,6 +191,7 @@
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="periodo-title" (click)="$event.stopPropagation()">
         <header class="modal-head"><h3 id="periodo-title">{{ periodoForm.id ? 'Editar periodo' : 'Nuevo periodo' }}</h3><button class="modal-close" type="button" aria-label="Cerrar" (click)="periodoForm = null"><mat-icon>close</mat-icon></button></header>
         <div class="modal-body">
+            <app-llenar-ia *ngIf="!periodoForm.id" formulario="periodo" (llenado)="aplicarIaPeriodo($event)"></app-llenar-ia>
             <div class="form-row cols-2">
                 <div class="form-field"><label for="per-anio">Año</label><input id="per-anio" type="number" min="2020" max="2100" [(ngModel)]="periodoForm.anio" [disabled]="!!periodoForm.id"></div>
                 <div class="form-field"><label for="per-dias">Días efectivos</label><input id="per-dias" type="number" min="1" max="366" [(ngModel)]="periodoForm.diasEfectivos"></div>

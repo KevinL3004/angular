@@ -84,6 +84,7 @@
             <button class="modal-close" (click)="showModal=false"><mat-icon>close</mat-icon></button>
         </div>
         <div class="modal-body">
+            <app-llenar-ia formulario="alimento" (llenado)="aplicarIa($event)"></app-llenar-ia>
             <div class="form-row cols-2">
                 <div class="form-field" style="grid-column:1/-1">
                     <label>Nombre</label>
