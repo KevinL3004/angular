@@ -92,6 +92,26 @@
     <div class="modal modal-lg" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
         <div class="modal-head"><h3>Registrar compra</h3><button class="modal-close" type="button" (click)="showModal = false" aria-label="Cerrar"><mat-icon>close</mat-icon></button></div>
         <div class="modal-body">
+            <div class="fel-box" *ngIf="!fel">
+                <div><strong>¿Tienes la factura electrónica?</strong><p>Sube el archivo XML de la factura FEL y se llenan el número, la fecha, el proveedor y los artículos. El archivo se lee en el servidor de SIPAE, sin IA.</p></div>
+                <div class="fel-actions">
+                    <label class="btn-primary file-action" [class.disabled]="leyendoFel">
+                        <mat-icon>upload_file</mat-icon>{{ leyendoFel ? 'Leyendo factura...' : 'Leer factura FEL (XML)' }}
+                        <input type="file" accept=".xml,text/xml,application/xml" (change)="leerFel($event)" [disabled]="leyendoFel" hidden>
+                    </label>
+                    <span class="fel-hint">o llena los datos a mano abajo</span>
+                </div>
+            </div>
+            <div class="alert warning" *ngIf="fel">
+                <mat-icon>fact_check</mat-icon>
+                <div>
+                    <strong>Datos tomados de la factura. Revísalos antes de guardar.</strong>
+                    <p *ngIf="fel.faltan.length">Completa a mano: {{ fel.faltan.join(', ') }}.</p>
+                    <p *ngIf="fel.vendedor">La factura es de {{ fel.vendedor.nombre }}<ng-container *ngIf="fel.vendedor.nit"> (NIT {{ fel.vendedor.nit }})</ng-container>, que no está entre los proveedores de la escuela.</p>
+                    <p *ngIf="fel.sinAlimento.length">Elige el alimento para: {{ fel.sinAlimento.join(', ') }}.</p>
+                    <button class="btn-secondary" type="button" (click)="quitarFel()">Empezar de nuevo</button>
+                </div>
+            </div>
             <div class="form-row cols-2">
                 <div class="form-field"><label>Plan de compra</label><select [(ngModel)]="nueva.planId" (change)="seleccionarPlan()"><option value="">Seleccionar plan</option><option *ngFor="let plan of planes" [value]="plan.id">{{ plan.semanaInicio }} — {{ plan.semanaFin }} ({{ plan.estado }})</option></select></div>
                 <div class="form-field"><label>Proveedor</label><select [(ngModel)]="nueva.proveedorId"><option value="">Sin proveedor</option><option *ngFor="let proveedor of proveedores" [value]="proveedor.id">{{ proveedor.nombre }}</option></select></div>

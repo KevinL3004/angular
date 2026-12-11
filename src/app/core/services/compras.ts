@@ -49,6 +49,11 @@ export class ComprasService {
   }
 
   // Compras realizadas
+  leerFacturaFel(escuelaId: string, xml: File): Observable<ApiResponse<any>> {
+    const formData = new FormData();
+    formData.append('xml', xml);
+    return this.http.post<ApiResponse<any>>(`${this.api}/factura-fel/${escuelaId}`, formData);
+  }
   getCompras(escuelaId: string): Observable<ApiResponse<any[]>> {
     return this.http.get<ApiResponse<any[]>>(`${this.api}/realizadas/${escuelaId}`);
   }

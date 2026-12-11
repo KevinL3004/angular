@@ -31,3 +31,29 @@
 		grid-template-columns: 1fr;
 	}
 }
+
+.fel-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: var(--surface-2, transparent);
+
+  p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+}
+
+.fel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.fel-hint { color: var(--muted); font-size: 0.85rem; }
+
+.alert p { margin: 4px 0; }

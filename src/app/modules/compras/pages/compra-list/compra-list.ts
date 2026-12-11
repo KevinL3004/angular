@@ -41,6 +41,9 @@ export class CompraList implements OnInit {
   puedeRevisar = false;
   error = '';
   nueva = this.formularioVacio();
+  // Lectura del XML de la factura electrónica (FEL) de la SAT, sin IA.
+  leyendoFel = false;
+  fel: { faltan: string[]; vendedor: { nombre: string; nit: string | null } | null; sinAlimento: string[] } | null = null;
 
   constructor(
     private readonly comprasService: ComprasService,
@@ -89,10 +92,13 @@ export class CompraList implements OnInit {
   abrirRegistro(): void {
     this.nueva = this.formularioVacio();
     this.nueva.fechaCompra = new Date().toISOString().slice(0, 10);
+    this.fel = null;
     this.showModal = true;
   }
 
   seleccionarPlan(): void {
+    // Si los artículos vienen de la factura, el plan no los reemplaza.
+    if (this.fel) return;
     const plan = this.planes.find(item => item.id === this.nueva.planId);
     this.nueva.items = (plan?.items ?? []).map((item: any) => ({
       alimentoId: item.alimento?.id ?? item.alimentoId ?? '',
@@ -100,6 +106,53 @@ export class CompraList implements OnInit {
       unidad: item.unidad ?? '',
       precioUnitarioQ: Number(item.precioUnitarioQ) || 0,
     }));
+  }
+
+  leerFel(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    input.value = '';
+    if (!archivo || !this.escuelaId) return;
+    if (!archivo.name.toLowerCase().endsWith('.xml')) {
+      this.error = 'Elige el archivo XML de la factura electrónica';
+      this.cdr.markForCheck();
+      return;
+    }
+    this.leyendoFel = true;
+    this.error = '';
+    this.comprasService.leerFacturaFel(this.escuelaId, archivo).pipe(finalize(() => {
+      this.leyendoFel = false;
+      this.cdr.markForCheck();
+    })).subscribe({
+      next: response => this.aplicarFel(response.data),
+      error: error => { this.error = error?.error?.mensaje ?? 'No se pudo leer la factura'; },
+    });
+  }
+
+  aplicarFel(datos: any): void {
+    if (!datos) return;
+    if (datos.numeroFactura) this.nueva.numeroFactura = datos.numeroFactura;
+    if (datos.fechaCompra) this.nueva.fechaCompra = datos.fechaCompra;
+    if (datos.proveedorId) this.nueva.proveedorId = datos.proveedorId;
+    if (datos.autorizacion) this.nueva.observaciones = `Autorización FEL: ${datos.autorizacion}`;
+    const items = datos.items ?? [];
+    this.nueva.items = items.map((item: any) => ({
+      alimentoId: item.alimentoId ?? '',
+      cantidadComprada: Number(item.cantidad) || 0,
+      unidad: item.unidad ?? '',
+      precioUnitarioQ: Number(item.precioUnitarioQ) || 0,
+    }));
+    this.fel = {
+      faltan: datos.faltan ?? [],
+      vendedor: datos.proveedorId ? null : (datos.vendedor ?? null),
+      sinAlimento: items.filter((item: any) => !item.alimentoId).map((item: any) => item.descripcion),
+    };
+  }
+
+  quitarFel(): void {
+    this.nueva = this.formularioVacio();
+    this.nueva.fechaCompra = new Date().toISOString().slice(0, 10);
+    this.fel = null;
   }
 
   agregarItem(): void {
