@@ -1,0 +1,206 @@
+<div class="page">
+    <app-page-header title="Planificación" subtitle="Periodos, montos por nivel y escuelas que reciben cada menú"></app-page-header>
+
+    <nav class="tabs" aria-label="Secciones de planificación">
+        <button type="button" [class.active]="pestana === 'asignar'" (click)="pestana = 'asignar'"><mat-icon>school</mat-icon> Asignar escuelas</button>
+        <button type="button" [class.active]="pestana === 'periodos'" (click)="pestana = 'periodos'"><mat-icon>event</mat-icon> Periodos</button>
+        <button type="button" [class.active]="pestana === 'montos'" (click)="pestana = 'montos'"><mat-icon>payments</mat-icon> Montos por nivel</button>
+    </nav>
+
+    <div class="alert danger" *ngIf="error" role="alert">
+        <mat-icon>error_outline</mat-icon> <span>{{ error }}</span>
+        <button class="icon-button" type="button" aria-label="Cerrar aviso" (click)="error = ''"><mat-icon>close</mat-icon></button>
+    </div>
+
+    <!-- ===== Asignar escuelas ===== -->
+    <section *ngIf="pestana === 'asignar'">
+        <div class="card">
+            <p class="hint">Elige un menú publicado y un periodo. El sistema propone las escuelas del departamento del menú con el renglón que indiques; tú decides cuáles quedan.</p>
+            <div class="form-row cols-3">
+                <div class="form-field">
+                    <label for="asig-menu">Menú</label>
+                    <select id="asig-menu" [(ngModel)]="menuId" (ngModelChange)="sugerencia = null">
+                        <option value="">Seleccionar</option>
+                        <option *ngFor="let m of menus" [value]="m.id">{{ m.nombre }} · {{ m.departamento || 'sin departamento' }}</option>
+                    </select>
+                    <small *ngIf="!menus.length">No hay menús publicados todavía.</small>
+                </div>
+                <div class="form-field">
+                    <label for="asig-periodo">Periodo</label>
+                    <select id="asig-periodo" [(ngModel)]="periodoId" (ngModelChange)="sugerencia = null; asignaciones = []">
+                        <option value="">Seleccionar</option>
+                        <option *ngFor="let p of periodos" [value]="p.id" [disabled]="!p.activo">{{ p.nombre }} ({{ p.diasEfectivos }} días)</option>
+                    </select>
+                    <small *ngIf="!periodos.length && !cargandoPeriodos">Crea un periodo en la pestaña Periodos.</small>
+                </div>
+                <div class="form-field">
+                    <label for="asig-renglones">Renglones</label>
+                    <input id="asig-renglones" [(ngModel)]="renglones" placeholder="041,042" inputmode="numeric">
+                    <small *ngIf="!renglonesValidos" class="field-error">Escribe renglones de 3 dígitos separados por coma.</small>
+                    <small *ngIf="renglonesValidos">Vacío = todos los renglones.</small>
+                </div>
+            </div>
+            <button class="btn-primary" type="button" (click)="buscar()" [disabled]="buscando || !menuId || !periodoId || !renglonesValidos">
+                <mat-icon>search</mat-icon> {{ buscando ? 'Buscando...' : 'Buscar escuelas' }}
+            </button>
+        </div>
+
+        <app-loading *ngIf="buscando"></app-loading>
+
+        <div class="alert success" *ngIf="resultado" role="status">
+            <mat-icon>check_circle</mat-icon>
+            <span>
+                Se crearon {{ resultado.creadas }} asignación(es) por Q {{ resultado.totalQ | number:'1.2-2' }}.
+                <ng-container *ngIf="resultado.omitidas.length">No se asignaron: <span *ngFor="let o of resultado.omitidas; let last = last">{{ o.nombre }} ({{ o.motivo }}){{ last ? '.' : ', ' }}</span></ng-container>
+            </span>
+        </div>
+
+        <div class="card" *ngIf="sugerencia && !buscando">
+            <p class="criterios">
+                <strong>{{ sugerencia.criterios.departamento }}</strong> ·
+                {{ nivelesTexto(sugerencia.criterios.niveles) }} ·
+                {{ sugerencia.criterios.diasEfectivos }} días ·
+                renglón {{ sugerencia.criterios.renglones.length ? sugerencia.criterios.renglones.join(', ') : 'todos' }}
+            </p>
+            <p class="hint">Monto = inscritos de esos niveles × monto diario del nivel × días efectivos.</p>
+
+            <app-empty-state *ngIf="!sugerencia.sugeridas.length" icon="school" title="Ninguna escuela coincide"
+                subtitle="Revisa el renglón o completa los datos de las escuelas de la lista de abajo">
+            </app-empty-state>
+
+            <ng-container *ngIf="sugerencia.sugeridas.length">
+                <div class="toolbar">
+                    <button class="btn-secondary" type="button" (click)="marcarTodas(true)">Marcar todas</button>
+                    <button class="btn-secondary" type="button" (click)="marcarTodas(false)">Quitar todas</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th><span class="sr-only">Incluir</span></th><th>Escuela</th><th>Municipio</th><th>Renglón</th><th class="num">Inscritos</th><th class="num">Monto</th></tr></thead>
+                        <tbody>
+                            <tr *ngFor="let s of sugerencia.sugeridas" [class.muted]="s.yaAsignada">
+                                <td>
+                                    <input type="checkbox" [attr.aria-label]="'Incluir ' + s.escuela.nombre"
+                                        [disabled]="s.yaAsignada" [checked]="marcadas.has(s.escuela.id)"
+                                        (change)="alternar(s.escuela.id, $any($event.target).checked)">
+                                </td>
+                                <td><span class="fw-600">{{ s.escuela.nombre }}</span><br><code>{{ s.escuela.codigoMineduc }}</code>
+                                    <span class="badge gray" *ngIf="s.yaAsignada">Ya asignada</span></td>
+                                <td>{{ s.escuela.municipio }}</td>
+                                <td>{{ s.escuela.renglon }}</td>
+                                <td class="num">{{ s.inscritos }}</td>
+                                <td class="num">Q {{ s.montoQ | number:'1.2-2' }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="total-bar">
+                    <span>{{ marcadas.size }} escuela(s) · <strong>Q {{ totalMarcadoQ | number:'1.2-2' }}</strong></span>
+                    <button class="btn-primary" type="button" [disabled]="!marcadas.size || confirmando" (click)="pidiendoConfirmacion = true">
+                        <mat-icon>done_all</mat-icon> Asignar a las marcadas
+                    </button>
+                </div>
+            </ng-container>
+
+            <div class="incompletas" *ngIf="sugerencia.incompletas.length">
+                <h4><mat-icon>warning_amber</mat-icon> Escuelas del departamento con datos incompletos</h4>
+                <p class="hint">No se pueden proponer hasta completar estos datos en <a routerLink="/escuelas">Escuelas</a>.</p>
+                <ul>
+                    <li *ngFor="let i of sugerencia.incompletas"><span class="fw-600">{{ i.escuela.nombre }}</span> · falta {{ i.falta }}</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card" *ngIf="asignaciones.length">
+            <h4>Asignaciones de este periodo</h4>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Escuela</th><th>Menú</th><th class="num">Inscritos</th><th class="num">Monto</th><th>Estado</th></tr></thead>
+                    <tbody>
+                        <tr *ngFor="let a of asignaciones">
+                            <td>{{ a.escuela?.nombre }}</td>
+                            <td>{{ a.menu?.nombre }}</td>
+                            <td class="num">{{ a.inscritos ?? '—' }}</td>
+                            <td class="num">Q {{ a.montoTotalQ | number:'1.2-2' }}</td>
+                            <td><span class="badge blue">{{ a.estado }}</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== Periodos ===== -->
+    <section *ngIf="pestana === 'periodos'" class="card">
+        <div class="toolbar between">
+            <p class="hint">Cada periodo es un desembolso: sus fechas y los días efectivos de clase que cubre.</p>
+            <button class="btn-primary" type="button" (click)="nuevoPeriodo()"><mat-icon>add</mat-icon> Nuevo periodo</button>
+        </div>
+        <app-loading *ngIf="cargandoPeriodos"></app-loading>
+        <app-empty-state *ngIf="!cargandoPeriodos && !periodos.length" icon="event" title="Sin periodos" subtitle="Crea el primero para poder asignar menús"></app-empty-state>
+        <div class="table-wrap" *ngIf="periodos.length">
+            <table>
+                <thead><tr><th>Año</th><th>Nombre</th><th>Fechas</th><th class="num">Días efectivos</th><th>Estado</th><th>Acciones</th></tr></thead>
+                <tbody>
+                    <tr *ngFor="let p of periodos">
+                        <td>{{ p.anio }}</td>
+                        <td class="fw-600">{{ p.nombre }}</td>
+                        <td>{{ p.fechaInicio }} — {{ p.fechaFin }}</td>
+                        <td class="num">{{ p.diasEfectivos }}</td>
+                        <td><span class="badge" [class.green]="p.activo" [class.gray]="!p.activo">{{ p.activo ? 'Activo' : 'Cerrado' }}</span></td>
+                        <td class="acciones">
+                            <button class="icon-button" type="button" title="Editar periodo" [attr.aria-label]="'Editar ' + p.nombre" (click)="editarPeriodo(p)"><mat-icon>edit</mat-icon></button>
+                            <button class="btn-secondary" type="button" (click)="alternarActivo(p)">{{ p.activo ? 'Cerrar' : 'Reabrir' }}</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ===== Montos ===== -->
+    <section *ngIf="pestana === 'montos'" class="card">
+        <p class="hint">Monto diario por estudiante inscrito. Los valores iniciales vienen del Decreto 12-2021. Cámbialos si el Mineduc publica otros.</p>
+        <div class="alert success" *ngIf="aviso" role="status"><mat-icon>check_circle</mat-icon> {{ aviso }}</div>
+        <div class="montos">
+            <div class="monto" *ngFor="let m of montos">
+                <label [for]="'monto-' + m.nivel">{{ nombreNivel(m.nivel) }}</label>
+                <div class="monto-input">
+                    <span>Q</span>
+                    <input [id]="'monto-' + m.nivel" type="number" min="0" step="0.01" [(ngModel)]="m.valor">
+                    <button class="btn-primary" type="button" [disabled]="!cambiado(m) || guardandoMonto === m.nivel || !(m.valor >= 0)" (click)="guardarMonto(m)">
+                        {{ guardandoMonto === m.nivel ? 'Guardando...' : 'Guardar' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<app-confirm-modal
+    [open]="pidiendoConfirmacion"
+    title="Asignar menú"
+    [message]="mensajeConfirmacion"
+    [confirmText]="confirmando ? 'Asignando...' : 'Asignar'"
+    variant="primary"
+    (confirmed)="confirmar()"
+    (cancelled)="pidiendoConfirmacion = false">
+</app-confirm-modal>
+
+<div class="modal-bg" *ngIf="periodoForm" (click)="periodoForm = null">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="periodo-title" (click)="$event.stopPropagation()">
+        <header class="modal-head"><h3 id="periodo-title">{{ periodoForm.id ? 'Editar periodo' : 'Nuevo periodo' }}</h3><button class="modal-close" type="button" aria-label="Cerrar" (click)="periodoForm = null"><mat-icon>close</mat-icon></button></header>
+        <div class="modal-body">
+            <div class="form-row cols-2">
+                <div class="form-field"><label for="per-anio">Año</label><input id="per-anio" type="number" min="2020" max="2100" [(ngModel)]="periodoForm.anio" [disabled]="!!periodoForm.id"></div>
+                <div class="form-field"><label for="per-dias">Días efectivos</label><input id="per-dias" type="number" min="1" max="366" [(ngModel)]="periodoForm.diasEfectivos"></div>
+            </div>
+            <div class="form-field"><label for="per-nombre">Nombre</label><input id="per-nombre" [(ngModel)]="periodoForm.nombre" placeholder="Primer desembolso 2027"></div>
+            <div class="form-row cols-2">
+                <div class="form-field"><label for="per-ini">Desde</label><input id="per-ini" type="date" [(ngModel)]="periodoForm.fechaInicio"></div>
+                <div class="form-field"><label for="per-fin">Hasta</label><input id="per-fin" type="date" [(ngModel)]="periodoForm.fechaFin"></div>
+            </div>
+            <small class="field-error" *ngIf="periodoForm.fechaInicio && periodoForm.fechaFin && periodoForm.fechaFin < periodoForm.fechaInicio">La fecha final debe ser igual o posterior a la inicial.</small>
+        </div>
+        <footer class="modal-foot"><button class="btn-secondary" type="button" (click)="periodoForm = null">Cancelar</button><button class="btn-primary" type="button" (click)="guardarPeriodo()" [disabled]="!periodoValido || guardandoPeriodo">{{ guardandoPeriodo ? 'Guardando...' : 'Guardar periodo' }}</button></footer>
+    </section>
+</div>

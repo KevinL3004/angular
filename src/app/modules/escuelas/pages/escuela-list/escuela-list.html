@@ -24,6 +24,7 @@
                         <th>Nombre</th>
                         <th>Municipio</th>
                         <th>Departamento</th>
+                        <th>Renglón</th>
                         <th>Matrícula</th>
                         <th>Estado</th>
                         <th>Detalle</th>
@@ -36,6 +37,7 @@
                         <td class="fw-600">{{ e.nombre }}</td>
                         <td>{{ e.municipio }}</td>
                         <td>{{ e.departamento }}</td>
+                        <td>{{ e.renglon || '—' }}</td>
                         <td>{{ e.matriculaActual }}</td>
                         <td>
                             <span class="badge" [class.green]="e.activa" [class.red]="!e.activa">
@@ -76,7 +78,9 @@
                 <div><dt>Código MINEDUC</dt><dd>{{ escuelaDetalle.codigoMineduc }}</dd></div>
                 <div><dt>Municipio</dt><dd>{{ escuelaDetalle.municipio }}</dd></div>
                 <div><dt>Departamento</dt><dd>{{ escuelaDetalle.departamento }}</dd></div>
+                <div><dt>Renglón</dt><dd>{{ escuelaDetalle.renglon || 'Sin renglón' }}</dd></div>
                 <div><dt>Matrícula actual</dt><dd>{{ escuelaDetalle.matriculaActual }}</dd></div>
+                <div class="detail-wide"><dt>Matrícula por nivel</dt><dd><ng-container *ngFor="let n of niveles"><span *ngIf="escuelaDetalle.matriculaNiveles?.[n] != null">{{ nivelLabels[n] }}: {{ escuelaDetalle.matriculaNiveles[n] }} · </span></ng-container><span *ngIf="!(escuelaDetalle.matriculaNiveles | keyvalue)?.length">Sin registrar</span></dd></div>
                 <div><dt>Estado</dt><dd>{{ escuelaDetalle.activa ? 'Activa' : 'Inactiva' }}</dd></div>
                 <div class="detail-wide"><dt>Dirección</dt><dd>{{ escuelaDetalle.direccion || 'Sin dirección registrada' }}</dd></div>
             </dl>
@@ -112,8 +116,28 @@
                 <div class="form-field"><label>Departamento</label><input [(ngModel)]="formulario.departamento" required></div>
             </div>
             <div class="form-field"><label>Dirección</label><input [(ngModel)]="formulario.direccion"></div>
-            <div class="form-field"><label>Matrícula actual</label><input type="number" min="0" step="1" [(ngModel)]="formulario.matriculaActual" required></div>
+            <div class="form-field">
+                <label>Renglón</label>
+                <input [(ngModel)]="formulario.renglon" inputmode="numeric" maxlength="3" placeholder="041">
+                <small *ngIf="!renglonValido" class="field-error">Escribe 3 dígitos, por ejemplo 041.</small>
+            </div>
+            <fieldset class="niveles">
+                <legend>Inscritos por nivel</legend>
+                <div class="niveles-grid">
+                    <div class="form-field" *ngFor="let n of niveles">
+                        <label [for]="'mat-' + n">{{ nivelLabels[n] }}</label>
+                        <input [id]="'mat-' + n" type="number" min="0" step="1" [(ngModel)]="formulario.matriculaNiveles[n]">
+                    </div>
+                </div>
+                <small>Deja vacío el nivel que la escuela no tiene. Con esto se calcula el presupuesto.</small>
+            </fieldset>
+            <div class="form-field">
+                <label>Matrícula total</label>
+                <input *ngIf="totalPorNivel === null" type="number" min="0" step="1" [(ngModel)]="formulario.matriculaActual" required>
+                <input *ngIf="totalPorNivel !== null" [value]="totalPorNivel" readonly aria-readonly="true">
+                <small *ngIf="totalPorNivel !== null">Se calcula sola con los inscritos por nivel.</small>
+            </div>
         </div>
-        <div class="modal-foot"><button class="btn-secondary" type="button" (click)="showModal = false">Cancelar</button><button class="btn-primary" type="button" (click)="guardar()" [disabled]="guardando || !formulario.nombre || !formulario.codigoMineduc || !formulario.municipio || !formulario.departamento">{{ guardando ? 'Guardando...' : 'Guardar escuela' }}</button></div>
+        <div class="modal-foot"><button class="btn-secondary" type="button" (click)="showModal = false">Cancelar</button><button class="btn-primary" type="button" (click)="guardar()" [disabled]="guardando || !renglonValido || !formulario.nombre || !formulario.codigoMineduc || !formulario.municipio || !formulario.departamento">{{ guardando ? 'Guardando...' : 'Guardar escuela' }}</button></div>
     </div>
 </div>

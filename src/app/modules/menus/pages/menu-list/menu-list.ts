@@ -5,12 +5,12 @@ import { RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { finalize } from 'rxjs';
 import { MenusService } from '../../../../core/services/menus';
-import { EscuelasService } from '../../../../core/services/escuelas';
 import { AuthService } from '../../../../core/services/auth';
 import { PageHeader } from '../../../../shared/components/ui/page-header/page-header';
 import { Loading } from '../../../../shared/components/ui/loading/loading';
 import { EmptyState } from '../../../../shared/components/ui/empty-state/empty-state';
 import { ConfirmModal } from '../../../../shared/components/ui/confirm-modal/confirm-modal';
+import { NIVELES, NIVEL_LABELS } from '../../../../core/models/niveles';
 
 @Component({
   selector: 'app-menu-list',
@@ -31,13 +31,9 @@ export class MenuList implements OnInit {
   accionPendiente: 'publicar' | 'vigente' | null = null;
   actualizandoEstado = false;
   alimentos: any[] = [];
-  escuelas: any[] = [];
   showDocumentoModal = false;
   subiendoDocumento = false;
   archivoDocumento: File | null = null;
-  menuDistribucion: any = null;
-  distribuyendo = false;
-  escuelasSeleccionadas: string[] = [];
   menuRaciones: any = null;
   guardandoRaciones = false;
   raciones: any[] = [];
@@ -49,10 +45,17 @@ export class MenuList implements OnInit {
   documento = { nombre: '', descripcion: '', fechaInicio: '', fechaFin: '', nivelEducativo: '', departamento: '', grupoBeneficiario: '', numeroEntrega: '', diasCobertura: null as number | null, montoDiarioAlumnoQ: null as number | null };
   nuevo = this.menuVacio();
   readonly diasSemana = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes'];
+  readonly niveles = NIVELES;
+  readonly nivelLabels = NIVEL_LABELS as Record<string, string>;
+  // Lectura con IA del PDF (se guarda solo cuando la técnico confirma)
+  leyendo = false;
+  lectura: { iaRegistroId: string; nota: string; original: string; extraccion: any } | null = null;
+  datosMenu = { departamento: '', niveles: [] as string[] };
+  guardandoDatos = false;
+  avisoDatos = '';
 
   constructor(
     private svc: MenusService,
-    private escuelasService: EscuelasService,
     private auth: AuthService,
     private cdr: ChangeDetectorRef,
   ) {
@@ -62,7 +65,6 @@ export class MenuList implements OnInit {
   ngOnInit(): void {
     this.cargar();
     this.svc.getAlimentos().subscribe({ next: r => { this.alimentos = r.data ?? []; this.cdr.markForCheck(); } });
-    if (this.esTecnico) this.escuelasService.getAll().subscribe({ next: r => { this.escuelas = r.data ?? []; this.cdr.markForCheck(); } });
   }
 
   cargar(): void {
@@ -138,28 +140,6 @@ export class MenuList implements OnInit {
     });
   }
 
-  abrirDistribucion(menu: any): void {
-    this.menuDistribucion = menu;
-    this.escuelasSeleccionadas = (menu.distribuciones ?? []).map((item: any) => item.escuela?.id).filter(Boolean);
-  }
-
-  alternarEscuela(escuelaId: string, checked: boolean): void {
-    if (checked && !this.escuelasSeleccionadas.includes(escuelaId)) this.escuelasSeleccionadas = [...this.escuelasSeleccionadas, escuelaId];
-    if (!checked) this.escuelasSeleccionadas = this.escuelasSeleccionadas.filter(id => id !== escuelaId);
-  }
-
-  guardarDistribucion(): void {
-    if (!this.menuDistribucion || !this.escuelasSeleccionadas.length) return;
-    this.distribuyendo = true;
-    this.svc.distribuir(this.menuDistribucion.id, this.escuelasSeleccionadas).pipe(finalize(() => {
-      this.distribuyendo = false;
-      this.cdr.markForCheck();
-    })).subscribe({
-      next: () => { this.menuDistribucion = null; this.cargar(); },
-      error: error => { this.error = error?.error?.mensaje ?? 'No se pudo distribuir el menú'; this.cdr.markForCheck(); },
-    });
-  }
-
   descargarDocumento(menu: any): void {
     this.svc.descargarDocumento(menu.id).subscribe({
       next: blob => {
@@ -181,12 +161,77 @@ export class MenuList implements OnInit {
     this.grupoBeneficiarioSugerencia = '';
     this.estudiantesSugerencia = 1;
     this.sugerencia = null;
+    this.lectura = null;
+    this.avisoDatos = '';
+    this.datosMenu = { departamento: menu.departamento ?? '', niveles: [...(menu.niveles ?? [])] };
+  }
+
+  cerrarRaciones(): void {
+    // Cerrar sin guardar descarta la lectura con IA, para que quede registrada como rechazada.
+    if (this.lectura) this.descartarLectura();
+    this.menuRaciones = null;
+  }
+
+  leerConIa(): void {
+    if (!this.menuRaciones || this.leyendo) return;
+    if (this.raciones.length && !confirm('La lectura reemplaza los renglones que tienes en pantalla (no se guarda hasta que confirmes). ¿Continuar?')) return;
+    this.error = '';
+    this.leyendo = true;
+    this.svc.leerConIa(this.menuRaciones.id).pipe(finalize(() => {
+      this.leyendo = false;
+      this.cdr.markForCheck();
+    })).subscribe({
+      next: r => {
+        const renglones = (r.data.renglones ?? []).map((item: any) => ({ ...item, alimentoId: '', grupoNutriente: '' }));
+        this.raciones = renglones;
+        this.lectura = { iaRegistroId: r.data.iaRegistroId, nota: r.data.nota, original: JSON.stringify(renglones), extraccion: r.data.extraccion };
+        const ex = r.data.extraccion ?? {};
+        if (!this.datosMenu.departamento && ex.departamento) this.datosMenu.departamento = ex.departamento;
+        if (!this.datosMenu.niveles.length && Array.isArray(ex.niveles)) this.datosMenu.niveles = ex.niveles.filter((n: string) => (NIVELES as readonly string[]).includes(n));
+      },
+      error: e => { this.error = e?.error?.mensaje ?? 'No se pudo leer el PDF'; },
+    });
+  }
+
+  descartarLectura(): void {
+    if (!this.menuRaciones || !this.lectura) return;
+    const { iaRegistroId } = this.lectura;
+    this.svc.rechazarLectura(this.menuRaciones.id, iaRegistroId).subscribe({ error: () => undefined });
+    this.lectura = null;
+    this.raciones = (this.menuRaciones.itemsRacion ?? []).map((item: any) => ({ ...item }));
+  }
+
+  alternarNivel(nivel: string, marcado: boolean): void {
+    const actuales = this.datosMenu.niveles.filter(n => n !== nivel);
+    this.datosMenu.niveles = marcado ? NIVELES.filter(n => n === nivel || actuales.includes(n)) : actuales;
+  }
+
+  guardarDatos(): void {
+    if (!this.menuRaciones) return;
+    this.guardandoDatos = true;
+    this.avisoDatos = '';
+    this.svc.actualizarDatos(this.menuRaciones.id, {
+      departamento: this.datosMenu.departamento.trim() || undefined,
+      niveles: this.datosMenu.niveles,
+    }).pipe(finalize(() => {
+      this.guardandoDatos = false;
+      this.cdr.markForCheck();
+    })).subscribe({
+      next: () => {
+        this.menuRaciones.departamento = this.datosMenu.departamento.trim();
+        this.menuRaciones.niveles = [...this.datosMenu.niveles];
+        this.avisoDatos = 'Datos del menú guardados.';
+      },
+      error: e => { this.error = e?.error?.mensaje ?? 'No se pudieron guardar los datos del menú'; },
+    });
   }
 
   agregarRacion(): void {
     this.raciones.push({
       opcionCodigo: 'A',
       grupoBeneficiario: this.menuRaciones?.grupoBeneficiario || '',
+      preparacion: '',
+      porcionesReceta: 40,
       alimentoNombre: '',
       presentacion: '',
       cantidad: 1,
@@ -205,16 +250,26 @@ export class MenuList implements OnInit {
     if (!this.menuRaciones) return;
     this.guardandoRaciones = true;
     const items = this.raciones.map(item => ({
-      ...item,
+      opcionCodigo: item.opcionCodigo,
+      grupoBeneficiario: item.grupoBeneficiario,
+      preparacion: item.preparacion || undefined,
+      alimentoNombre: item.alimentoNombre,
+      presentacion: item.presentacion ?? '',
       cantidad: Number(item.cantidad),
+      unidad: item.unidad,
+      porcionesReceta: item.porcionesReceta ? Number(item.porcionesReceta) : undefined,
+      origenCompra: item.origenCompra || undefined,
       alimentoId: item.alimentoId || undefined,
       grupoNutriente: item.grupoNutriente || undefined,
     }));
-    this.svc.guardarOpcionesRacion(this.menuRaciones.id, items).pipe(finalize(() => {
+    const ia = this.lectura
+      ? { iaRegistroId: this.lectura.iaRegistroId, iaDecision: (JSON.stringify(this.raciones) === this.lectura.original ? 'aceptada' : 'editada') as 'aceptada' | 'editada' }
+      : undefined;
+    this.svc.guardarOpcionesRacion(this.menuRaciones.id, items, ia).pipe(finalize(() => {
       this.guardandoRaciones = false;
       this.cdr.markForCheck();
     })).subscribe({
-      next: () => { this.menuRaciones = null; this.cargar(); },
+      next: () => { this.lectura = null; this.menuRaciones = null; this.cargar(); },
       error: error => { this.error = error?.error?.mensaje ?? 'No se pudieron guardar los renglones oficiales'; this.cdr.markForCheck(); },
     });
   }
@@ -242,6 +297,15 @@ export class MenuList implements OnInit {
       unique.set(key, { codigo: item.opcionCodigo, grupo: item.grupoBeneficiario });
     }
     return [...unique.values()];
+  }
+
+  nivelesTexto(niveles: string[] | null | undefined): string {
+    return (niveles ?? []).map(n => this.nivelLabels[n] ?? n).join(', ');
+  }
+
+  get racionesValidas(): boolean {
+    return this.raciones.length > 0 && this.raciones.every(item => item.opcionCodigo && item.grupoBeneficiario && item.alimentoNombre
+      && item.unidad && item.cantidad !== null && item.cantidad !== '' && Number(item.cantidad) >= 0);
   }
 
   agregarDia(): void {

@@ -24,7 +24,7 @@
                     <tr>
                         <th>Nombre</th>
                         <th>Período</th>
-                        <th>Días registrados</th>
+                        <th>Aplica a</th>
                         <th>Estado</th>
                         <th>Detalle</th>
                         <th *ngIf="esTecnico">Acciones</th>
@@ -34,7 +34,7 @@
                     <tr *ngFor="let m of menus">
                         <td class="fw-600">{{ m.nombre }}</td>
                         <td>{{ m.fechaInicio }} — {{ m.fechaFin }}</td>
-                        <td>{{ m.dias?.length ?? 0 }} días</td>
+                        <td>{{ m.departamento || '—' }}<br><small>{{ nivelesTexto(m.niveles) }}</small></td>
                         <td>
                             <span class="badge" [ngClass]="estadoClass(m.estado)">
                                 {{ m.estado }}
@@ -43,9 +43,9 @@
                         <td><button class="icon-button" type="button" title="Ver menú completo" aria-label="Ver menú completo" (click)="verDetalle(m)"><mat-icon>visibility</mat-icon></button></td>
                         <td *ngIf="esTecnico">
                             <div class="action-btns">
-                                <button class="icon-button" *ngIf="m.documentoPath" type="button" title="Descargar PDF oficial" aria-label="Descargar PDF oficial" (click)="descargarDocumento(m)"><mat-icon>download</mat-icon></button>
-                                <button class="btn-secondary" type="button" (click)="abrirRaciones(m)">Raciones</button>
-                                <button class="btn-secondary" *ngIf="m.documentoPath && m.estado !== 'borrador'" type="button" (click)="abrirDistribucion(m)">Distribuir</button>
+                                <button class="icon-button" *ngIf="m.documentoNombre" type="button" title="Descargar PDF oficial" aria-label="Descargar PDF oficial" (click)="descargarDocumento(m)"><mat-icon>download</mat-icon></button>
+                                <button class="btn-secondary" type="button" (click)="abrirRaciones(m)">Recetas</button>
+                                <a class="btn-secondary" *ngIf="m.estado !== 'borrador'" routerLink="/planificacion">Asignar escuelas</a>
                                 <button class="btn-secondary" *ngIf="m.estado === 'borrador'" type="button" (click)="pedirPublicar(m)">
                                     Publicar
                                 </button>
@@ -93,8 +93,8 @@
                 </div>
             </div>
             <p *ngIf="!menuDetalle.dias?.length">Este menú no tiene días detallados.</p>
-            <h4 *ngIf="menuDetalle.itemsRacion?.length">Opciones de ración capturadas del documento</h4>
-            <div class="table-wrap" *ngIf="menuDetalle.itemsRacion?.length"><table><thead><tr><th>Opción</th><th>Grupo</th><th>Alimento</th><th>Presentación</th><th>Cantidad por beneficiario</th><th>Origen</th></tr></thead><tbody><tr *ngFor="let item of menuDetalle.itemsRacion"><td>{{ item.opcionCodigo }}</td><td>{{ item.grupoBeneficiario }}</td><td>{{ item.alimentoNombre }}</td><td>{{ item.presentacion }}</td><td>{{ item.cantidad }} {{ item.unidad }}</td><td>{{ item.origenCompra }}</td></tr></tbody></table></div>
+            <h4 *ngIf="menuDetalle.itemsRacion?.length">Recetas del documento</h4>
+            <div class="table-wrap" *ngIf="menuDetalle.itemsRacion?.length"><table><thead><tr><th>Menú</th><th>Grupo</th><th>Preparación</th><th>Alimento</th><th>Presentación</th><th>Cantidad</th><th>Origen</th></tr></thead><tbody><tr *ngFor="let item of menuDetalle.itemsRacion"><td>{{ item.opcionCodigo }}</td><td>{{ item.grupoBeneficiario }}</td><td>{{ item.preparacion }}</td><td>{{ item.alimentoNombre }}</td><td>{{ item.presentacion }}</td><td>{{ item.cantidad }} {{ item.unidad }}<small *ngIf="item.porcionesReceta"> para {{ item.porcionesReceta }}</small></td><td>{{ item.origenCompra }}</td></tr></tbody></table></div>
         </div>
         <footer class="modal-foot"><button class="btn-secondary" type="button" (click)="menuDetalle = null">Cerrar</button></footer>
     </section>
@@ -104,7 +104,7 @@
     <section class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="menu-upload-title" (click)="$event.stopPropagation()">
         <header class="modal-head"><h3 id="menu-upload-title">Cargar documento oficial</h3><button class="modal-close" type="button" aria-label="Cerrar" (click)="showDocumentoModal = false"><mat-icon>close</mat-icon></button></header>
         <div class="modal-body">
-            <p>El PDF se conserva como fuente original. Los renglones de las opciones deben transcribirse y validarse antes de generar sugerencias.</p>
+            <p>El PDF se guarda como fuente original (máximo 20 MB). Después, en "Recetas", puedes pedir que la IA lo lea y revisar lo que propone.</p>
             <div class="form-field"><label>Archivo PDF</label><input type="file" accept="application/pdf,.pdf" (change)="seleccionarDocumento($event)"><small *ngIf="archivoDocumento">{{ archivoDocumento.name }} · {{ archivoDocumento.size / 1024 / 1024 | number:'1.1-1' }} MB</small></div>
             <div class="form-field"><label>Nombre del menú/documento</label><input [(ngModel)]="documento.nombre" required></div>
             <div class="form-field"><label>Descripción</label><textarea rows="2" [(ngModel)]="documento.descripcion"></textarea></div>
@@ -117,38 +117,78 @@
     </section>
 </div>
 
-<div class="modal-bg" *ngIf="menuDistribucion" (click)="menuDistribucion = null">
-    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="distribution-title" (click)="$event.stopPropagation()">
-        <header class="modal-head"><h3 id="distribution-title">Distribuir menú</h3><button class="modal-close" type="button" aria-label="Cerrar" (click)="menuDistribucion = null"><mat-icon>close</mat-icon></button></header>
-        <div class="modal-body"><p>{{ menuDistribucion.nombre }}</p><label class="school-choice" *ngFor="let escuela of escuelas"><input type="checkbox" [checked]="escuelasSeleccionadas.includes(escuela.id)" (change)="alternarEscuela(escuela.id, $any($event.target).checked)"><span>{{ escuela.nombre }} · {{ escuela.departamento }}</span></label></div>
-        <footer class="modal-foot"><button class="btn-secondary" type="button" (click)="menuDistribucion = null">Cancelar</button><button class="btn-primary" type="button" (click)="guardarDistribucion()" [disabled]="distribuyendo || !escuelasSeleccionadas.length">{{ distribuyendo ? 'Distribuyendo...' : 'Distribuir a seleccionadas' }}</button></footer>
-    </section>
-</div>
-
-<div class="modal-bg" *ngIf="menuRaciones" (click)="menuRaciones = null">
-    <section class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="ration-title" (click)="$event.stopPropagation()">
-        <header class="modal-head"><h3 id="ration-title">Renglones oficiales · {{ menuRaciones.nombre }}</h3><button class="modal-close" type="button" aria-label="Cerrar" (click)="menuRaciones = null"><mat-icon>close</mat-icon></button></header>
+<div class="modal-bg" *ngIf="menuRaciones" (click)="cerrarRaciones()">
+    <section class="modal modal-xl" role="dialog" aria-modal="true" aria-labelledby="ration-title" (click)="$event.stopPropagation()">
+        <header class="modal-head"><h3 id="ration-title">Recetas del menú · {{ menuRaciones.nombre }}</h3><button class="modal-close" type="button" aria-label="Cerrar" (click)="cerrarRaciones()"><mat-icon>close</mat-icon></button></header>
         <div class="modal-body">
-            <p>Transcribe las cantidades por beneficiario tal como aparecen en el documento y confirma su grupo/origen. No se infieren precios.</p>
-            <div class="items-header"><strong>Opciones y alimentos</strong><button class="btn-secondary" type="button" (click)="agregarRacion()"><mat-icon>add</mat-icon> Añadir renglón</button></div>
-            <div class="ration-row" *ngFor="let item of raciones; let index = index">
-                <input aria-label="Código de opción" placeholder="Opción A/B" [(ngModel)]="item.opcionCodigo">
-                <input aria-label="Grupo beneficiario" placeholder="Grupo beneficiario" [(ngModel)]="item.grupoBeneficiario">
-                <input aria-label="Alimento" placeholder="Alimento según documento" [(ngModel)]="item.alimentoNombre">
-                <input aria-label="Presentación" placeholder="Presentación" [(ngModel)]="item.presentacion">
-                <input aria-label="Cantidad por beneficiario" type="number" min="0.001" step="0.001" [(ngModel)]="item.cantidad">
-                <input aria-label="Unidad" placeholder="Unidad" [(ngModel)]="item.unidad">
-                <select aria-label="Origen de compra" [(ngModel)]="item.origenCompra"><option value="por_definir">Origen por confirmar</option><option value="agricultura_familiar">Agricultura familiar</option><option value="procesado">Alimento procesado</option></select>
-                <select aria-label="Coincidencia en catálogo" [(ngModel)]="item.alimentoId"><option value="">Sin vincular a catálogo</option><option *ngFor="let alimento of alimentos" [value]="alimento.id">{{ alimento.nombre }}</option></select>
-                <button class="icon-button" type="button" title="Quitar renglón" (click)="quitarRacion(index)"><mat-icon>delete</mat-icon></button>
+            <div class="alert danger" *ngIf="error" role="alert"><mat-icon>error_outline</mat-icon> <span>{{ error }}</span></div>
+
+            <section class="bloque" *ngIf="menuRaciones.estado === 'borrador'">
+                <h4>Datos del menú</h4>
+                <div class="form-row cols-2">
+                    <div class="form-field"><label for="datos-depto">Departamento</label><input id="datos-depto" [(ngModel)]="datosMenu.departamento" placeholder="Totonicapán"></div>
+                    <div class="form-field">
+                        <span class="label">Niveles a los que aplica</span>
+                        <div class="checks">
+                            <label *ngFor="let n of niveles"><input type="checkbox" [checked]="datosMenu.niveles.includes(n)" (change)="alternarNivel(n, $any($event.target).checked)"> {{ nivelLabels[n] }}</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="fila-acciones">
+                    <button class="btn-secondary" type="button" (click)="guardarDatos()" [disabled]="guardandoDatos">{{ guardandoDatos ? 'Guardando...' : 'Guardar datos' }}</button>
+                    <span class="ok" *ngIf="avisoDatos" role="status">{{ avisoDatos }}</span>
+                </div>
+                <small>El departamento y los niveles deciden qué escuelas se proponen en Planificación.</small>
+            </section>
+
+            <section class="bloque ia" *ngIf="menuRaciones.estado === 'borrador' && menuRaciones.documentoNombre">
+                <div class="fila-acciones">
+                    <button class="btn-primary" type="button" (click)="leerConIa()" [disabled]="leyendo"><mat-icon>auto_awesome</mat-icon> {{ leyendo ? 'Leyendo el PDF...' : 'Leer el PDF con IA' }}</button>
+                    <button class="btn-secondary" type="button" *ngIf="lectura" (click)="descartarLectura()">Descartar lectura</button>
+                </div>
+                <small *ngIf="leyendo">Puede tardar uno o dos minutos con documentos largos. No cierres esta ventana.</small>
+                <small *ngIf="!leyendo && !lectura">La IA transcribe las recetas del PDF. Nada se guarda hasta que tú revises y confirmes.</small>
+            </section>
+
+            <div class="alert warning" *ngIf="lectura" role="status">
+                <mat-icon>fact_check</mat-icon>
+                <span>Revisa cada renglón contra el PDF antes de guardar. {{ lectura.nota }}
+                    <ng-container *ngIf="lectura.extraccion?.observaciones"><br><strong>Notas del documento:</strong> {{ lectura.extraccion.observaciones }}</ng-container>
+                </span>
             </div>
-            <hr>
-            <h4>Calcular cantidades para revisar</h4>
-            <div class="form-row cols-3"><div class="form-field"><label>Opción y grupo</label><select [(ngModel)]="opcionCodigo"><option value="">Seleccionar</option><option *ngFor="let opcion of opcionesRacion" [ngValue]="opcion.codigo + '|' + opcion.grupo">{{ opcion.codigo }} · {{ opcion.grupo }}</option></select></div><div class="form-field"><label>Estudiantes/beneficiarios</label><input type="number" min="1" step="1" [(ngModel)]="estudiantesSugerencia"></div><div class="form-field"><label>&nbsp;</label><button class="btn-secondary" type="button" (click)="grupoBeneficiarioSugerencia = opcionCodigo.split('|')[1] || ''; opcionCodigo = opcionCodigo.split('|')[0] || ''; solicitarSugerencia()" [disabled]="cargandoSugerencia || !opcionCodigo || !estudiantesSugerencia">{{ cargandoSugerencia ? 'Calculando...' : 'Calcular cantidades' }}</button></div></div>
-            <div class="alert warning" *ngIf="sugerencia"><mat-icon>warning_amber</mat-icon><span>{{ sugerencia.nota }} Los resultados son cantidades sugeridas, no aprobación ni cotización.</span></div>
-            <div class="table-wrap" *ngIf="sugerencia?.items?.length"><table><thead><tr><th>Alimento</th><th>Presentación</th><th>Por beneficiario</th><th>Total calculado</th><th>Tipo de compra</th><th>Precio</th></tr></thead><tbody><tr *ngFor="let item of sugerencia.items"><td>{{ item.alimentoNombre }}</td><td>{{ item.presentacion }}</td><td>{{ item.cantidadPorBeneficiario }} {{ item.unidad }}</td><td>{{ item.cantidadTotal }} {{ item.unidad }}</td><td>{{ item.tipoCompra }}</td><td>{{ item.precioReferenciaQ === null ? 'Sin dato oficial' : ('Q ' + item.precioReferenciaQ) }}<small *ngIf="item.alertaPrecio">{{ item.alertaPrecio }}</small></td></tr></tbody></table></div>
+
+            <div class="items-header"><strong>Ingredientes por receta ({{ raciones.length }})</strong><button class="btn-secondary" type="button" *ngIf="menuRaciones.estado === 'borrador'" (click)="agregarRacion()"><mat-icon>add</mat-icon> Añadir renglón</button></div>
+            <p class="hint">Copia las cantidades tal como vienen en el documento. "Raciones" es para cuántos estudiantes es la receta (los menús oficiales usan 40). Cantidad 0 con unidad "al gusto" para condimentos.</p>
+            <div class="table-wrap" *ngIf="raciones.length">
+                <table class="tabla-edicion">
+                    <thead><tr><th>Menú</th><th>Grupo</th><th>Preparación</th><th>Alimento</th><th>Presentación</th><th>Cantidad</th><th>Unidad</th><th>Raciones</th><th>Origen</th><th>Catálogo</th><th><span class="sr-only">Quitar</span></th></tr></thead>
+                    <tbody>
+                        <tr *ngFor="let item of raciones; let index = index">
+                            <td><input class="w-xs" aria-label="Código de menú" [(ngModel)]="item.opcionCodigo"></td>
+                            <td><input class="w-md" aria-label="Grupo beneficiario" [(ngModel)]="item.grupoBeneficiario"></td>
+                            <td><input class="w-md" aria-label="Preparación" [(ngModel)]="item.preparacion" placeholder="Bebida: Atol"></td>
+                            <td><input class="w-md" aria-label="Alimento" [(ngModel)]="item.alimentoNombre"></td>
+                            <td><input class="w-md" aria-label="Presentación" [(ngModel)]="item.presentacion"></td>
+                            <td><input class="w-sm" aria-label="Cantidad" type="number" min="0" step="0.001" [(ngModel)]="item.cantidad"></td>
+                            <td><input class="w-sm" aria-label="Unidad" [(ngModel)]="item.unidad"></td>
+                            <td><input class="w-xs" aria-label="Raciones de la receta" type="number" min="1" max="1000" step="1" [(ngModel)]="item.porcionesReceta"></td>
+                            <td><select aria-label="Origen de compra" [(ngModel)]="item.origenCompra"><option value="por_definir">Por confirmar</option><option value="agricultura_familiar">Agricultura familiar</option><option value="procesado">Procesado</option></select></td>
+                            <td><select aria-label="Alimento del catálogo" [(ngModel)]="item.alimentoId"><option value="">Sin vincular</option><option *ngFor="let alimento of alimentos" [value]="alimento.id">{{ alimento.nombre }}</option></select></td>
+                            <td><button class="icon-button" type="button" title="Quitar renglón" aria-label="Quitar renglón" (click)="quitarRacion(index)"><mat-icon>delete</mat-icon></button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <ng-container *ngIf="menuRaciones.itemsRacion?.length">
+                <hr>
+                <h4>Calcular cantidades para revisar</h4>
+                <div class="form-row cols-3"><div class="form-field"><label>Menú y grupo</label><select [(ngModel)]="opcionCodigo"><option value="">Seleccionar</option><option *ngFor="let opcion of opcionesRacion" [ngValue]="opcion.codigo + '|' + opcion.grupo">{{ opcion.codigo }} · {{ opcion.grupo }}</option></select></div><div class="form-field"><label>Estudiantes</label><input type="number" min="1" step="1" [(ngModel)]="estudiantesSugerencia"></div><div class="form-field"><label>&nbsp;</label><button class="btn-secondary" type="button" (click)="grupoBeneficiarioSugerencia = opcionCodigo.split('|')[1] || ''; opcionCodigo = opcionCodigo.split('|')[0] || ''; solicitarSugerencia()" [disabled]="cargandoSugerencia || !opcionCodigo || !estudiantesSugerencia">{{ cargandoSugerencia ? 'Calculando...' : 'Calcular cantidades' }}</button></div></div>
+                <div class="alert warning" *ngIf="sugerencia"><mat-icon>warning_amber</mat-icon><span>{{ sugerencia.nota }} Son cantidades sugeridas, no aprobación ni cotización.</span></div>
+                <div class="table-wrap" *ngIf="sugerencia?.items?.length"><table><thead><tr><th>Alimento</th><th>Presentación</th><th>Por estudiante</th><th>Total</th><th>Tipo de compra</th><th>Precio</th></tr></thead><tbody><tr *ngFor="let item of sugerencia.items"><td>{{ item.alimentoNombre }}</td><td>{{ item.presentacion }}</td><td>{{ item.cantidadPorBeneficiario }} {{ item.unidad }}</td><td>{{ item.cantidadTotal }} {{ item.unidad }}</td><td>{{ item.tipoCompra }}</td><td>{{ item.precioReferenciaQ === null ? 'Sin dato oficial' : ('Q ' + item.precioReferenciaQ) }}<small *ngIf="item.alertaPrecio">{{ item.alertaPrecio }}</small></td></tr></tbody></table></div>
+            </ng-container>
         </div>
-        <footer class="modal-foot"><button class="btn-secondary" type="button" (click)="menuRaciones = null">Cerrar</button><button class="btn-primary" *ngIf="menuRaciones.estado === 'borrador'" type="button" (click)="guardarRaciones()" [disabled]="guardandoRaciones || raciones.some(item => !item.opcionCodigo || !item.grupoBeneficiario || !item.alimentoNombre || !item.presentacion || item.cantidad <= 0 || !item.unidad)">{{ guardandoRaciones ? 'Guardando...' : 'Guardar renglones' }}</button></footer>
+        <footer class="modal-foot"><button class="btn-secondary" type="button" (click)="cerrarRaciones()">{{ lectura ? 'Cerrar sin guardar' : 'Cerrar' }}</button><button class="btn-primary" *ngIf="menuRaciones.estado === 'borrador'" type="button" (click)="guardarRaciones()" [disabled]="guardandoRaciones || !racionesValidas">{{ guardandoRaciones ? 'Guardando...' : (lectura ? 'Confirmar y guardar' : 'Guardar renglones') }}</button></footer>
     </section>
 </div>
 

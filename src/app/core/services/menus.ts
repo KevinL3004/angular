@@ -33,8 +33,18 @@ export class MenusService {
   distribuir(id: string, escuelaIds: string[]): Observable<ApiResponse<any>> {
     return this.http.post<ApiResponse<any>>(`${this.api}/${id}/distribuciones`, { escuelaIds });
   }
-  guardarOpcionesRacion(id: string, items: any[]): Observable<ApiResponse<any>> {
-    return this.http.post<ApiResponse<any>>(`${this.api}/${id}/opciones-racion`, { items });
+  guardarOpcionesRacion(id: string, items: any[], ia?: { iaRegistroId: string; iaDecision: 'aceptada' | 'editada' }): Observable<ApiResponse<any>> {
+    return this.http.post<ApiResponse<any>>(`${this.api}/${id}/opciones-racion`, { items, ...ia });
+  }
+  /** Claude lee el PDF y propone los renglones. No guarda nada en el menú. */
+  leerConIa(id: string): Observable<ApiResponse<any>> {
+    return this.http.post<ApiResponse<any>>(`${this.api}/${id}/extraer`, {});
+  }
+  rechazarLectura(id: string, registroId: string): Observable<ApiResponse<any>> {
+    return this.http.patch<ApiResponse<any>>(`${this.api}/${id}/extraccion/${registroId}`, { decision: 'rechazada' });
+  }
+  actualizarDatos(id: string, data: { nombre?: string; descripcion?: string; fechaInicio?: string; fechaFin?: string; departamento?: string; niveles?: string[] }): Observable<ApiResponse<any>> {
+    return this.http.patch<ApiResponse<any>>(`${this.api}/${id}`, data);
   }
   sugerirCompra(id: string, data: { opcionCodigo: string; grupoBeneficiario: string; estudiantes: number }): Observable<ApiResponse<any>> {
     return this.http.post<ApiResponse<any>>(`${this.api}/${id}/sugerencia-compra`, data);

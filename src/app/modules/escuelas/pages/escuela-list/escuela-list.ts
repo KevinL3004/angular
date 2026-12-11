@@ -10,6 +10,7 @@ import { ConfirmModal } from '../../../../shared/components/ui/confirm-modal/con
 import { AuthService } from '../../../../core/services/auth';
 import { UsersService } from '../../../../core/services/users';
 import { finalize } from 'rxjs';
+import { NIVELES, NIVEL_LABELS, Nivel, limpiarMatricula, sumaMatricula } from '../../../../core/models/niveles';
 
 @Component({
   selector: 'app-escuela-list',
@@ -35,6 +36,8 @@ export class EscuelaList implements OnInit {
   escuelaPendiente: any = null;
   desactivando = false;
   escuelaDetalle: any = null;
+  readonly niveles = NIVELES;
+  readonly nivelLabels = NIVEL_LABELS;
 
   constructor(
     private svc: EscuelasService,
@@ -92,6 +95,8 @@ export class EscuelaList implements OnInit {
       departamento: escuela.departamento,
       direccion: escuela.direccion ?? '',
       matriculaActual: escuela.matriculaActual,
+      renglon: escuela.renglon ?? '',
+      matriculaNiveles: { ...(escuela.matriculaNiveles ?? {}) } as Partial<Record<Nivel, number | null>>,
     };
     this.showModal = true;
   }
@@ -100,17 +105,29 @@ export class EscuelaList implements OnInit {
     this.escuelaDetalle = escuela;
   }
 
+  /** Total que la API va a guardar si se llenó la matrícula por nivel. */
+  get totalPorNivel(): number | null {
+    return sumaMatricula(this.formulario.matriculaNiveles);
+  }
+
+  get renglonValido(): boolean {
+    return !this.formulario.renglon || /^\d{3}$/.test(this.formulario.renglon);
+  }
+
   guardar(): void {
     this.guardando = true;
+    const datos = {
+      nombre: this.formulario.nombre,
+      municipio: this.formulario.municipio,
+      departamento: this.formulario.departamento,
+      direccion: this.formulario.direccion || undefined,
+      matriculaActual: this.totalPorNivel ?? Number(this.formulario.matriculaActual),
+      renglon: this.formulario.renglon || undefined,
+      matriculaNiveles: limpiarMatricula(this.formulario.matriculaNiveles),
+    };
     const request = this.editando
-      ? this.svc.actualizar(this.editando.id, {
-          nombre: this.formulario.nombre,
-          municipio: this.formulario.municipio,
-          departamento: this.formulario.departamento,
-          direccion: this.formulario.direccion || undefined,
-          matriculaActual: Number(this.formulario.matriculaActual),
-        })
-      : this.svc.crear({ ...this.formulario, matriculaActual: Number(this.formulario.matriculaActual) });
+      ? this.svc.actualizar(this.editando.id, datos)
+      : this.svc.crear({ ...datos, codigoMineduc: this.formulario.codigoMineduc });
     request.pipe(finalize(() => {
       this.guardando = false;
       this.cdr.markForCheck();
@@ -156,6 +173,9 @@ export class EscuelaList implements OnInit {
   }
 
   private formularioVacio() {
-    return { codigoMineduc: '', nombre: '', municipio: '', departamento: '', direccion: '', matriculaActual: 0 };
+    return {
+      codigoMineduc: '', nombre: '', municipio: '', departamento: '', direccion: '', matriculaActual: 0,
+      renglon: '', matriculaNiveles: {} as Partial<Record<Nivel, number | null>>,
+    };
   }
 }

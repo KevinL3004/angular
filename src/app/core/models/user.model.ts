@@ -32,7 +32,7 @@ export const ROL_LABELS: Record<RolUsuario, string> = {
 };
 
 export const ROL_PERMISOS: Record<RolUsuario, string[]> = {
-    tecnico_mineduc: ['dashboard', 'personas', 'users', 'escuelas', 'menus', 'inventario', 'compras', 'liquidaciones', 'proveedores'],
+    tecnico_mineduc: ['dashboard', 'personas', 'users', 'escuelas', 'menus', 'planificacion', 'inventario', 'compras', 'liquidaciones', 'proveedores'],
     director: ['dashboard', 'personas', 'users', 'menus', 'inventario', 'compras', 'liquidaciones', 'proveedores'],
     docente_encargado: ['dashboard', 'menus', 'inventario'],
     secretaria_opf: ['dashboard', 'menus', 'inventario', 'compras', 'liquidaciones', 'proveedores'],

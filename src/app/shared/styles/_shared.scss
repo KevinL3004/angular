@@ -310,6 +310,10 @@ table {
     &.modal-lg {
         width: min(760px, 100%);
     }
+
+    &.modal-xl {
+        width: min(1200px, 100%);
+    }
 }
 
 .modal-head {

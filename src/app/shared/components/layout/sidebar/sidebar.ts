@@ -15,6 +15,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { label: 'Panel de inicio', icon: 'dashboard', route: '/dashboard', modulo: 'dashboard' },
   { label: 'Menú oficial', icon: 'restaurant_menu', route: '/menus', modulo: 'menus' },
+  { label: 'Planificación', icon: 'event_note', route: '/planificacion', modulo: 'planificacion' },
   { label: 'Inventario', icon: 'inventory_2', route: '/inventario', modulo: 'inventario' },
   { label: 'Plan de compras', icon: 'shopping_cart', route: '/compras', modulo: 'compras' },
   { label: 'Liquidaciones', icon: 'receipt_long', route: '/liquidaciones', modulo: 'liquidaciones' },

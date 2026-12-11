@@ -54,6 +54,13 @@ export const routes: Routes = [
                     import('./modules/menus/menus-module').then(m => m.MenusModule),
             },
             {
+                path: 'planificacion',
+                canActivate: [roleGuard],
+                data: { modulo: 'planificacion' },
+                loadChildren: () =>
+                    import('./modules/planificacion/planificacion-module').then(m => m.PlanificacionModule),
+            },
+            {
                 path: 'inventario',
                 canActivate: [roleGuard],
                 data: { modulo: 'inventario' },

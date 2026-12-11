@@ -67,3 +67,40 @@
     color: #16a34a;
     font-weight: 600;
 }
+.bloque {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 12px;
+
+    h4 { margin: 0 0 8px; }
+    small { color: #6b7280; font-size: 12px; display: block; margin-top: 6px; }
+    &.ia { background: #f5f3ff; border-color: #ddd6fe; }
+}
+
+.label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 14px; label { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; } }
+.fila-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ok { color: #16a34a; font-size: 13px; }
+.hint { color: #6b7280; font-size: 12px; margin: 4px 0 8px; }
+.items-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.icon-button { border: 0; background: transparent; color: #4b5563; cursor: pointer; padding: 6px; }
+
+.tabla-edicion {
+    td { padding: 4px; }
+    input, select { width: 100%; padding: 6px 8px; font-size: 13px; }
+    .w-xs { min-width: 64px; }
+    .w-sm { min-width: 90px; }
+    .w-md { min-width: 150px; }
+    select { min-width: 140px; }
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
