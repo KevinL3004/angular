@@ -79,7 +79,7 @@ export class ProveedorList implements OnInit {
 
   guardar(): void {
     this.guardando = true;
-    this.compras.crearProveedor({ ...this.nuevo, escuelaId: this.escuelaId }).pipe(finalize(() => {
+    this.compras.crearProveedor({ ...this.nuevo, municipio: this.nuevo.municipio.trim() || undefined, escuelaId: this.escuelaId }).pipe(finalize(() => {
       this.guardando = false;
       this.cdr.markForCheck();
     })).subscribe({
@@ -105,6 +105,6 @@ export class ProveedorList implements OnInit {
   }
 
   private vacio() {
-    return { nombre: '', contacto: '', telefono: '', nit: '', productosQueProvee: '' };
+    return { nombre: '', contacto: '', telefono: '', nit: '', productosQueProvee: '', municipio: '', acreditadoMaga: false };
   }
 }

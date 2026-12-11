@@ -410,6 +410,30 @@ table {
     }
 }
 
+// ── Pestañas ─────────────────────────────────────────
+.tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+
+    button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid #d1d5db;
+        background: #fff;
+        color: #374151;
+        border-radius: 999px;
+        padding: 8px 14px;
+        font-weight: 600;
+        cursor: pointer;
+
+        mat-icon { font-size: 18px; width: 18px; height: 18px; }
+        &.active { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+    }
+}
+
 // ── Pantallas chicas ─────────────────────────────────
 // Regla general: nada provoca scroll horizontal de la página.
 // Las tablas se desplazan dentro de su .table-wrap.

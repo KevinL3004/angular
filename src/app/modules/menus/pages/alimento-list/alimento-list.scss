@@ -59,3 +59,14 @@
     justify-content: flex-end;
     gap: 10px;
 }
+.hint { color: #6b7280; font-size: 13px; margin: 0 0 10px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.maga {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin: 0 0 14px;
+
+    legend { font-weight: 600; font-size: 13px; padding: 0 4px; }
+}
+.presentaciones, .toolbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }

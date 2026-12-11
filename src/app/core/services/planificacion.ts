@@ -11,6 +11,7 @@ export interface Periodo {
   fechaInicio: string;
   fechaFin: string;
   diasEfectivos: number;
+  minimoAgriculturaFamiliar: number;
   activo: boolean;
 }
 

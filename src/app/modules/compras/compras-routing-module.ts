@@ -1,11 +1,11 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
-import { PlanList } from './pages/plan-list/plan-list';
+import { PlanOpf } from './pages/plan-opf/plan-opf';
 import { CompraList } from './pages/compra-list/compra-list';
 import { ProveedorList } from './pages/proveedor-list/proveedor-list';
 
 const routes: Routes = [
-  { path: '', component: PlanList },
+  { path: '', component: PlanOpf },
   { path: 'realizadas', component: CompraList },
   { path: 'proveedores', component: ProveedorList },
 ];

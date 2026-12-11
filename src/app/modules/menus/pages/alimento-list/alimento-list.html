@@ -13,6 +13,11 @@
             style="width:100%;border:1.5px solid #d1d5db;border-radius:7px;padding:8px 12px;font-size:13px;outline:none;font-family:inherit">
     </div>
 
+    <div class="alert warning" *ngIf="puedeEditar && !loading && sinPrecio" role="status">
+        <mat-icon>sell</mat-icon>
+        <span>{{ sinPrecio }} alimento(s) sin precio de referencia. El plan de la escuela se arma igual, pero la OPF tendrá que poner todos los precios.</span>
+    </div>
+
     <app-loading *ngIf="loading"></app-loading>
 
     <div class="card" *ngIf="!loading">
@@ -34,6 +39,7 @@
                         <th>Fuente / zona / fecha</th>
                         <th>Compra</th>
                         <th>Unidad</th>
+                        <th *ngIf="puedeEditar"><span class="sr-only">Acciones</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -44,10 +50,15 @@
                         <td>{{ a.proteinaG }}</td>
                         <td>{{ a.carbohidratosG }}</td>
                         <td>{{ a.grasasG }}</td>
-                        <td>{{ a.precioRefQ !== null && a.precioRefQ !== undefined ? ('Q ' + a.precioRefQ) : '—' }}</td>
+                        <td>{{ a.precioRefQ !== null && a.precioRefQ !== undefined ? ('Q ' + (a.precioRefQ | number:'1.2-2') + ' / ' + a.unidadInventario) : '—' }}</td>
                         <td>{{ a.precioRefFuente || 'Sin fuente' }} · {{ a.precioRefZona || 'Zona no indicada' }} · {{ a.precioRefFecha || 'Fecha no indicada' }}</td>
-                        <td>{{ a.tipoCompra || 'por_definir' }} · {{ a.origenCompra || 'por_definir' }}</td>
+                        <td>{{ etiqueta(tiposCompra, a.tipoCompra) }} · {{ etiqueta(origenesCompra, a.origenCompra) }}<ng-container *ngIf="a.diasVidaUtil"> · {{ a.diasVidaUtil }} días</ng-container></td>
                         <td>{{ a.unidadInventario }}</td>
+                        <td *ngIf="puedeEditar">
+                            <button class="btn-secondary" type="button" (click)="abrirEdicion(a)" [attr.aria-label]="'Editar precio de ' + a.nombre">
+                                <mat-icon>edit</mat-icon> Precio
+                            </button>
+                        </td>
                     </tr>
                 </tbody>
             </table>
@@ -123,4 +134,77 @@
             </button>
         </div>
     </div>
+</div>
+<!-- Modal precio y compra (técnico) -->
+<div class="modal-bg" *ngIf="editando as e" (click)="editando = null">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="edit-alimento-title" (click)="$event.stopPropagation()">
+        <div class="modal-head">
+            <h3 id="edit-alimento-title">{{ e.nombre }}</h3>
+            <button class="modal-close" type="button" aria-label="Cerrar" (click)="editando = null"><mat-icon>close</mat-icon></button>
+        </div>
+        <div class="modal-body">
+            <p class="hint">El precio es por la unidad en que la escuela compra. Es una guía: la OPF pone el de su cotización.</p>
+            <div class="form-row cols-2">
+                <div class="form-field">
+                    <label for="ed-unidad">Unidad de compra</label>
+                    <input id="ed-unidad" [(ngModel)]="e.unidadInventario" placeholder="lb, unidad, paquete..." maxlength="20">
+                </div>
+                <div class="form-field">
+                    <label for="ed-precio">Precio por {{ e.unidadInventario || 'unidad' }} (Q)</label>
+                    <input id="ed-precio" type="number" min="0.01" step="0.01" [(ngModel)]="e.precioRefQ">
+                </div>
+            </div>
+
+            <fieldset class="maga">
+                <legend>Calcular desde el precio de MAGA</legend>
+                <p class="hint">MAGA publica precios de mayoreo de La Terminal, zona 4. Escribe el precio y cuántas {{ e.unidadInventario || 'unidades' }} trae esa presentación.</p>
+                <div class="presentaciones">
+                    <button *ngFor="let p of presentacionesMaga" type="button" class="btn-secondary" (click)="usarPresentacion(p)">{{ p.label }}</button>
+                </div>
+                <div class="form-row cols-2">
+                    <div class="form-field">
+                        <label for="maga-precio">Precio MAGA (Q)</label>
+                        <input id="maga-precio" type="number" min="0.01" step="0.01" [(ngModel)]="maga.precio">
+                    </div>
+                    <div class="form-field">
+                        <label for="maga-cantidad">Trae cuántas {{ e.unidadInventario || 'unidades' }}</label>
+                        <input id="maga-cantidad" type="number" min="0.01" step="0.01" [(ngModel)]="maga.cantidad">
+                    </div>
+                </div>
+                <div class="toolbar" *ngIf="precioDesdeMaga != null">
+                    <span>= Q {{ precioDesdeMaga | number:'1.2-2' }} por {{ e.unidadInventario }}</span>
+                    <button class="btn-secondary" type="button" (click)="aplicarMaga()">Usar este precio</button>
+                </div>
+            </fieldset>
+
+            <div class="form-row cols-2">
+                <div class="form-field"><label for="ed-fuente">Fuente del precio</label><input id="ed-fuente" [(ngModel)]="e.precioRefFuente" maxlength="200"></div>
+                <div class="form-field"><label for="ed-fecha">Fecha del precio</label><input id="ed-fecha" type="date" [(ngModel)]="e.precioRefFecha"></div>
+                <div class="form-field"><label for="ed-zona">Zona del precio</label><input id="ed-zona" [(ngModel)]="e.precioRefZona" maxlength="120"></div>
+                <div class="form-field">
+                    <label for="ed-grupo">Grupo</label>
+                    <select id="ed-grupo" [(ngModel)]="e.grupo"><option *ngFor="let g of grupos" [value]="g">{{ g }}</option></select>
+                </div>
+                <div class="form-field">
+                    <label for="ed-tipo">Se compra</label>
+                    <select id="ed-tipo" [(ngModel)]="e.tipoCompra"><option *ngFor="let t of tiposCompra" [value]="t.value">{{ t.label }}</option></select>
+                    <small>Perecedero = se compra cada semana.</small>
+                </div>
+                <div class="form-field">
+                    <label for="ed-origen">Origen</label>
+                    <select id="ed-origen" [(ngModel)]="e.origenCompra"><option *ngFor="let o of origenesCompra" [value]="o.value">{{ o.label }}</option></select>
+                    <small>Cuenta para el mínimo de agricultura familiar.</small>
+                </div>
+                <div class="form-field">
+                    <label for="ed-vida">Vida útil en días (opcional)</label>
+                    <input id="ed-vida" type="number" min="1" step="1" [(ngModel)]="e.diasVidaUtil">
+                    <small>7 días o menos = se compra cada semana.</small>
+                </div>
+            </div>
+        </div>
+        <div class="modal-foot">
+            <button class="btn-secondary" type="button" (click)="editando = null">Cancelar</button>
+            <button class="btn-primary" type="button" (click)="guardarEdicion()" [disabled]="guardando">{{ guardando ? 'Guardando...' : 'Guardar' }}</button>
+        </div>
+    </section>
 </div>

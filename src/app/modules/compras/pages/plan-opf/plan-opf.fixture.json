@@ -1,0 +1,275 @@
+{
+ "plan": {
+  "id": "9512062a-d14f-4aa7-baee-3e28cab19df6",
+  "estado": "borrador",
+  "grupoBeneficiario": "Preprimaria y Primaria",
+  "numEstudiantes": 120,
+  "costoEstimadoQ": 6900,
+  "generadoEn": "2026-12-11T21:46:27.498Z",
+  "editable": true
+ },
+ "asignacion": {
+  "id": "62d2c599-61a1-402e-b0e1-58cc8342727b",
+  "escuela": {
+   "id": "18c37f9a-3016-440e-b4fb-d5e460130023",
+   "nombre": "EORM Prueba Uno",
+   "municipio": "Totonicapán"
+  },
+  "menu": {
+   "id": "d7c2152b-1063-4a75-90fc-faf658abe4ad",
+   "nombre": "Menús Totonicapán 2025"
+  },
+  "montoTotalQ": 28800,
+  "periodoInicio": "2026-01-19",
+  "periodoFin": "2026-03-13",
+  "diasEfectivos": 40
+ },
+ "opciones": [
+  "M1",
+  "M2"
+ ],
+ "dias": [
+  {
+   "fecha": "2026-01-19",
+   "opcionCodigo": "M1"
+  },
+  {
+   "fecha": "2026-01-20",
+   "opcionCodigo": "M2"
+  },
+  {
+   "fecha": "2026-01-21",
+   "opcionCodigo": "M1"
+  },
+  {
+   "fecha": "2026-01-22",
+   "opcionCodigo": "M2"
+  },
+  {
+   "fecha": "2026-01-23",
+   "opcionCodigo": "M1"
+  }
+ ],
+ "items": [
+  {
+   "id": "25abe542-dada-4508-9274-afa21df964cc",
+   "alimentoId": "04fa48b3-3701-45aa-86c4-a82cd3881bc4",
+   "alimento": "Arroz",
+   "cantidad": 240,
+   "unidad": "lb",
+   "precioUnitarioQ": 4.5,
+   "fechaCompra": "2026-01-19",
+   "frecuencia": "unica",
+   "origenCompra": "procesado",
+   "observacion": null,
+   "proveedorId": null,
+   "precioReferencia": {
+    "q": 4.5,
+    "unidad": "lb",
+    "fuente": null,
+    "fecha": null
+   },
+   "subtotalQ": 1080,
+   "proveedor": null,
+   "sugeridos": [
+    {
+     "id": "20552ff0-ffa4-4269-bbdc-d5a80f4c384b",
+     "nombre": "Abarrotes La Fe",
+     "acreditadoMaga": false,
+     "municipio": "Totonicapán"
+    }
+   ]
+  },
+  {
+   "id": "cea3bef1-3050-43da-ac12-e90c7114a41e",
+   "alimentoId": "5d9f2ba0-0070-4201-a060-fe0c164f1cc4",
+   "alimento": "Fideos espagueti",
+   "cantidad": 420,
+   "unidad": "paquete",
+   "precioUnitarioQ": 4,
+   "fechaCompra": "2026-01-19",
+   "frecuencia": "unica",
+   "origenCompra": "procesado",
+   "observacion": null,
+   "proveedorId": null,
+   "precioReferencia": {
+    "q": 4,
+    "unidad": "paquete",
+    "fuente": null,
+    "fecha": null
+   },
+   "subtotalQ": 1680,
+   "proveedor": null,
+   "sugeridos": [
+    {
+     "id": "20552ff0-ffa4-4269-bbdc-d5a80f4c384b",
+     "nombre": "Abarrotes La Fe",
+     "acreditadoMaga": false,
+     "municipio": "Totonicapán"
+    }
+   ]
+  },
+  {
+   "id": "58b1c8a9-39e4-4c77-8616-2e2bc6aecc69",
+   "alimentoId": "4cbdbd8e-5756-4251-831a-2ecdec06c631",
+   "alimento": "Frijol negro",
+   "cantidad": 120,
+   "unidad": "lb",
+   "precioUnitarioQ": 6,
+   "fechaCompra": "2026-01-19",
+   "frecuencia": "unica",
+   "origenCompra": "agricultura_familiar",
+   "observacion": null,
+   "proveedorId": null,
+   "precioReferencia": {
+    "q": 6,
+    "unidad": "lb",
+    "fuente": null,
+    "fecha": null
+   },
+   "subtotalQ": 720,
+   "proveedor": null,
+   "sugeridos": [
+    {
+     "id": "99cfad2c-0102-4831-b28f-3b31f75edadf",
+     "nombre": "Don Pedro",
+     "acreditadoMaga": true,
+     "municipio": "Totonicapán"
+    },
+    {
+     "id": "20552ff0-ffa4-4269-bbdc-d5a80f4c384b",
+     "nombre": "Abarrotes La Fe",
+     "acreditadoMaga": false,
+     "municipio": "Totonicapán"
+    }
+   ]
+  },
+  {
+   "id": "81939802-e785-4b4d-9ca5-cd5b8a6fba27",
+   "alimentoId": "3af16904-1966-408a-9d97-218413754cdd",
+   "alimento": "Tomate",
+   "cantidad": 18,
+   "unidad": "lb",
+   "precioUnitarioQ": 3.5,
+   "fechaCompra": "2026-01-19",
+   "frecuencia": "semanal",
+   "origenCompra": "agricultura_familiar",
+   "observacion": null,
+   "proveedorId": null,
+   "precioReferencia": {
+    "q": 3.5,
+    "unidad": "lb",
+    "fuente": "MAGA",
+    "fecha": "2026-12-04"
+   },
+   "subtotalQ": 63,
+   "proveedor": null,
+   "sugeridos": [
+    {
+     "id": "99cfad2c-0102-4831-b28f-3b31f75edadf",
+     "nombre": "Don Pedro",
+     "acreditadoMaga": true,
+     "municipio": "Totonicapán"
+    }
+   ]
+  }
+ ],
+ "semanas": [
+  {
+   "semana": 1,
+   "desde": "2026-01-19",
+   "hasta": "2026-01-23",
+   "dias": 5,
+   "presupuestoQ": 3600,
+   "comprasQ": 3843,
+   "itemsSinPrecio": 0
+  },
+  {
+   "semana": 2,
+   "desde": "2026-01-26",
+   "hasta": "2026-01-30",
+   "dias": 5,
+   "presupuestoQ": 3600,
+   "comprasQ": 492,
+   "itemsSinPrecio": 0
+  },
+  {
+   "semana": 3,
+   "desde": "2026-02-02",
+   "hasta": "2026-02-06",
+   "dias": 5,
+   "presupuestoQ": 3600,
+   "comprasQ": 363,
+   "itemsSinPrecio": 0
+  },
+  {
+   "semana": 4,
+   "desde": "2026-02-09",
+   "hasta": "2026-02-13",
+   "dias": 5,
+   "presupuestoQ": 3600,
+   "comprasQ": 492,
+   "itemsSinPrecio": 0
+  },
+  {
+   "semana": 5,
+   "desde": "2026-02-16",
+   "hasta": "2026-02-20",
+   "dias": 5,
+   "presupuestoQ": 3600,
+   "comprasQ": 363,
+   "itemsSinPrecio": 0
+  },
+  {
+   "semana": 6,
+   "desde": "2026-02-23",
+   "hasta": "2026-02-27",
+   "dias": 5,
+   "presupuestoQ": 3600,
+   "comprasQ": 492,
+   "itemsSinPrecio": 0
+  },
+  {
+   "semana": 7,
+   "desde": "2026-03-02",
+   "hasta": "2026-03-06",
+   "dias": 5,
+   "presupuestoQ": 3600,
+   "comprasQ": 363,
+   "itemsSinPrecio": 0
+  },
+  {
+   "semana": 8,
+   "desde": "2026-03-09",
+   "hasta": "2026-03-13",
+   "dias": 5,
+   "presupuestoQ": 3600,
+   "comprasQ": 492,
+   "itemsSinPrecio": 0
+  }
+ ],
+ "agriculturaFamiliar": {
+  "porcentaje": 60,
+  "minimo": 50,
+  "cumple": true,
+  "familiarQ": 4140,
+  "sinClasificarQ": 0,
+  "totalConPrecioQ": 6900
+ },
+ "proveedores": [
+  {
+   "id": "20552ff0-ffa4-4269-bbdc-d5a80f4c384b",
+   "nombre": "Abarrotes La Fe",
+   "acreditadoMaga": false,
+   "municipio": "Totonicapán"
+  },
+  {
+   "id": "99cfad2c-0102-4831-b28f-3b31f75edadf",
+   "nombre": "Don Pedro",
+   "acreditadoMaga": true,
+   "municipio": "Totonicapán"
+  }
+ ],
+ "alertas": [],
+ "notas": "Al gusto (compra a criterio): Tomillo."
+}

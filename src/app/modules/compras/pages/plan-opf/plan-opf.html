@@ -1,0 +1,267 @@
+<div class="page">
+    <app-page-header title="Plan de compras"
+        subtitle="El sistema arma el plan con el menú, los días y los estudiantes. Tú revisas precios y proveedores y lo confirmas.">
+    </app-page-header>
+
+    <div class="alert danger" *ngIf="error" role="alert">
+        <mat-icon>error_outline</mat-icon> <span>{{ error }}</span>
+        <button class="icon-button" type="button" aria-label="Cerrar aviso" (click)="error = ''"><mat-icon>close</mat-icon></button>
+    </div>
+
+    <!-- ===== Lista de asignaciones ===== -->
+    <ng-container *ngIf="!detalle">
+        <div class="card" *ngIf="escuelas.length > 1">
+            <div class="form-field compact">
+                <label for="plan-escuela">Escuela</label>
+                <select id="plan-escuela" [(ngModel)]="escuelaId" (ngModelChange)="cargar()">
+                    <option *ngFor="let e of escuelas" [value]="e.id">{{ e.nombre }} · {{ e.municipio }}</option>
+                </select>
+            </div>
+        </div>
+
+        <app-loading *ngIf="cargando"></app-loading>
+
+        <app-empty-state *ngIf="!cargando && !escuelas.length" icon="school" title="No tienes escuelas"
+            subtitle="Pide a la técnico de Mineduc que te asigne a tu escuela.">
+        </app-empty-state>
+
+        <app-empty-state *ngIf="!cargando && escuelas.length && !asignaciones.length" icon="event_busy"
+            title="Todavía no hay asignación" subtitle="Cuando la técnico asigne un menú y un periodo a la escuela, aquí podrás generar el plan.">
+        </app-empty-state>
+
+        <div class="asignaciones" *ngIf="!cargando">
+            <article class="card asignacion" *ngFor="let fila of asignaciones">
+                <header>
+                    <div>
+                        <h3>{{ fila.asignacion.menu.nombre }}</h3>
+                        <p class="hint">{{ fila.asignacion.periodoInicio | date:'d MMM':'':'es' }} al {{ fila.asignacion.periodoFin | date:'d MMM y':'':'es' }}
+                            · {{ fila.asignacion.diasEfectivos }} días · {{ fila.asignacion.inscritos }} estudiantes</p>
+                    </div>
+                    <span class="badge" [ngClass]="fila.plan ? estadoClase(fila.plan.estado) : 'yellow'">
+                        {{ fila.plan ? estadoTexto(fila.plan.estado) : 'Sin plan' }}
+                    </span>
+                </header>
+
+                <div class="cifras">
+                    <div><small>Monto asignado</small><strong>Q {{ fila.asignacion.montoTotalQ | number:'1.2-2' }}</strong></div>
+                    <div *ngIf="fila.plan?.costoEstimadoQ != null"><small>Costo del plan</small><strong>Q {{ fila.plan!.costoEstimadoQ | number:'1.2-2' }}</strong></div>
+                </div>
+
+                <div class="form-field compact" *ngIf="esOpf && fila.grupos.length > 1 && fila.plan?.estado !== 'aprobado'">
+                    <label [for]="'grupo-' + fila.asignacion.id">Grupo de estudiantes</label>
+                    <select [id]="'grupo-' + fila.asignacion.id" [(ngModel)]="grupoElegido[fila.asignacion.id]">
+                        <option value="">Seleccionar</option>
+                        <option *ngFor="let g of fila.grupos" [value]="g">{{ g }}</option>
+                    </select>
+                </div>
+                <p class="hint" *ngIf="!fila.grupos.length">El menú todavía no tiene recetas. La técnico las agrega en Menú oficial.</p>
+
+                <div class="acciones">
+                    <button class="btn-primary" type="button" *ngIf="fila.plan" (click)="abrir(fila)" [disabled]="abriendo === fila.asignacion.id">
+                        <mat-icon>visibility</mat-icon> {{ abriendo === fila.asignacion.id ? 'Abriendo...' : 'Ver plan' }}
+                    </button>
+                    <button type="button" *ngIf="esOpf && fila.plan?.estado !== 'aprobado' && fila.asignacion.estado !== 'cerrada'"
+                        [class]="fila.plan ? 'btn-secondary' : 'btn-primary'"
+                        (click)="pedirGenerar(fila)" [disabled]="abriendo === fila.asignacion.id || !fila.grupos.length">
+                        <mat-icon>auto_awesome</mat-icon>
+                        {{ abriendo === fila.asignacion.id && !fila.plan ? 'Generando...' : fila.plan ? 'Volver a generar' : 'Generar plan' }}
+                    </button>
+                </div>
+            </article>
+        </div>
+    </ng-container>
+
+    <!-- ===== Plan abierto ===== -->
+    <ng-container *ngIf="detalle as d">
+        <div class="toolbar between">
+            <button class="btn-secondary" type="button" (click)="cerrarPlan()"><mat-icon>arrow_back</mat-icon> Volver</button>
+            <button class="btn-secondary" type="button" (click)="imprimir()"><mat-icon>print</mat-icon> Imprimir</button>
+        </div>
+
+        <div class="card">
+            <header class="plan-head">
+                <div>
+                    <h2>{{ d.asignacion.escuela.nombre }}</h2>
+                    <p class="hint">{{ d.asignacion.menu.nombre }} · {{ d.plan.grupoBeneficiario }} · {{ d.plan.numEstudiantes }} estudiantes ·
+                        {{ d.asignacion.periodoInicio | date:'d MMM':'':'es' }} al {{ d.asignacion.periodoFin | date:'d MMM y':'':'es' }}</p>
+                </div>
+                <span class="badge" [ngClass]="estadoClase(d.plan.estado)">{{ estadoTexto(d.plan.estado) }}</span>
+            </header>
+
+            <div class="resumen">
+                <div class="dato">
+                    <small>Costo del plan</small>
+                    <strong>Q {{ costo | number:'1.2-2' }}</strong>
+                    <div class="barra" role="progressbar" [attr.aria-valuenow]="pctPresupuesto" aria-valuemin="0" aria-valuemax="100"
+                        [attr.aria-label]="'Uso del monto asignado: ' + pctPresupuesto + ' %'">
+                        <span [style.width.%]="pctPresupuesto" [class.mal]="disponible < 0"></span>
+                    </div>
+                    <small [class.texto-mal]="disponible < 0">
+                        de Q {{ d.asignacion.montoTotalQ | number:'1.2-2' }} ·
+                        {{ disponible >= 0 ? 'quedan' : 'se pasa por' }} Q {{ (disponible < 0 ? -disponible : disponible) | number:'1.2-2' }}
+                    </small>
+                </div>
+                <div class="dato">
+                    <small>Agricultura familiar</small>
+                    <strong [class.texto-mal]="!d.agriculturaFamiliar.cumple" [class.texto-bien]="d.agriculturaFamiliar.cumple">
+                        {{ d.agriculturaFamiliar.porcentaje == null ? 'Sin datos' : (d.agriculturaFamiliar.porcentaje + ' %') }}
+                    </strong>
+                    <small>mínimo {{ d.agriculturaFamiliar.minimo }} % del gasto con precio</small>
+                </div>
+                <div class="dato">
+                    <small>Días de comida</small>
+                    <strong>{{ d.dias.length }}</strong>
+                    <small>de {{ d.asignacion.diasEfectivos }} días efectivos</small>
+                </div>
+            </div>
+
+            <div class="alert warning" *ngFor="let a of d.alertas" role="status"><mat-icon>warning_amber</mat-icon><span>{{ a }}</span></div>
+            <div class="alert info" *ngIf="d.notas" role="note"><mat-icon>info</mat-icon><span>{{ d.notas }}</span></div>
+            <div class="alert success" *ngIf="d.plan.estado === 'aprobado'" role="status">
+                <mat-icon>check_circle</mat-icon><span>Plan confirmado. Ya no se puede cambiar.</span>
+            </div>
+            <p class="hint" *ngIf="!esOpf">Solo la OPF de la escuela puede cambiar y confirmar el plan.</p>
+
+            <div class="total-bar" *ngIf="puedeEditar">
+                <span class="hint">Revisa precios y proveedores. Los cambios se guardan solos.</span>
+                <button class="btn-primary" type="button" (click)="pidiendoConfirmacion = true">
+                    <mat-icon>task_alt</mat-icon> Confirmar plan
+                </button>
+            </div>
+        </div>
+
+        <nav class="tabs" aria-label="Partes del plan">
+            <button type="button" [class.active]="pestana === 'compras'" (click)="pestana = 'compras'"><mat-icon>shopping_cart</mat-icon> Compras ({{ d.items.length }})</button>
+            <button type="button" [class.active]="pestana === 'dias'" (click)="pestana = 'dias'"><mat-icon>calendar_month</mat-icon> Menú por día</button>
+            <button type="button" [class.active]="pestana === 'semanas'" (click)="pestana = 'semanas'"><mat-icon>date_range</mat-icon> Por semana</button>
+        </nav>
+
+        <!-- Compras -->
+        <section class="card" *ngIf="pestana === 'compras'">
+            <app-empty-state *ngIf="!d.items.length" icon="shopping_cart" title="Sin compras"
+                subtitle="El menú no tiene cantidades que se puedan calcular. Revisa las recetas con la técnico.">
+            </app-empty-state>
+            <div class="table-wrap" *ngIf="d.items.length">
+                <table class="tabla-tarjetas">
+                    <thead>
+                        <tr><th>Fecha</th><th>Alimento</th><th class="num">Cantidad</th><th class="num">Precio (Q)</th><th>Proveedor</th><th class="num">Subtotal</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let item of d.items; trackBy: trackItem" [class.guardando]="guardandoItem === item.id">
+                            <td data-label="Fecha">
+                                <input *ngIf="puedeEditar; else fechaFija" type="date" [ngModel]="item.fechaCompra"
+                                    [min]="d.asignacion.periodoInicio" [max]="d.asignacion.periodoFin"
+                                    (change)="guardarItem(item, { fechaCompraSugerida: $any($event.target).value })"
+                                    [attr.aria-label]="'Fecha de compra de ' + item.alimento">
+                                <ng-template #fechaFija>{{ item.fechaCompra | date:'EEE d MMM':'':'es' }}</ng-template>
+                            </td>
+                            <td data-label="Alimento">
+                                <span class="fw-600">{{ item.alimento }}</span>
+                                <small class="sub">{{ item.frecuencia === 'unica' ? 'Una sola compra' : 'Compra semanal' }} · {{ origenTexto(item.origenCompra) }}</small>
+                                <small class="sub aviso" *ngIf="item.observacion">{{ item.observacion }}</small>
+                            </td>
+                            <td data-label="Cantidad" class="num">
+                                <span class="con-unidad">
+                                    <input *ngIf="puedeEditar; else cantFija" type="number" min="0.01" step="0.01" [ngModel]="item.cantidad"
+                                        (change)="guardarItem(item, { cantidadAComprar: +$any($event.target).value })"
+                                        [attr.aria-label]="'Cantidad de ' + item.alimento">
+                                    <ng-template #cantFija>{{ item.cantidad | number:'1.0-2' }}</ng-template>
+                                    <span>{{ item.unidad }}</span>
+                                </span>
+                            </td>
+                            <td data-label="Precio (Q)" class="num">
+                                <input *ngIf="puedeEditar; else precioFijo" type="number" min="0.01" step="0.01" [ngModel]="item.precioUnitarioQ"
+                                    [placeholder]="item.precioReferencia.q != null ? (item.precioReferencia.q | number:'1.2-2') : 'Cotiza'"
+                                    (change)="guardarItem(item, { precioUnitarioQ: +$any($event.target).value })"
+                                    [attr.aria-label]="'Precio por ' + item.unidad + ' de ' + item.alimento">
+                                <ng-template #precioFijo>{{ item.precioUnitarioQ == null ? '—' : (item.precioUnitarioQ | number:'1.2-2') }}</ng-template>
+                                <small class="sub" *ngIf="item.precioReferencia.q != null">
+                                    Ref. Q {{ item.precioReferencia.q | number:'1.2-2' }}/{{ item.unidad }}<ng-container *ngIf="item.precioReferencia.fuente"> · {{ item.precioReferencia.fuente }}</ng-container>
+                                    <button *ngIf="puedeEditar && item.precioUnitarioQ !== item.precioReferencia.q" type="button" class="link" (click)="usarReferencia(item)">usar</button>
+                                </small>
+                            </td>
+                            <td data-label="Proveedor">
+                                <select *ngIf="puedeEditar; else provFijo" [ngModel]="item.proveedorId ?? ''"
+                                    (ngModelChange)="guardarItem(item, { proveedorId: $event || null })"
+                                    [attr.aria-label]="'Proveedor de ' + item.alimento">
+                                    <option value="">Sin elegir</option>
+                                    <optgroup label="Sugeridos" *ngIf="item.sugeridos.length">
+                                        <option *ngFor="let p of item.sugeridos" [value]="p.id">{{ p.nombre }}{{ p.acreditadoMaga ? ' · MAGA' : '' }}</option>
+                                    </optgroup>
+                                    <optgroup label="Otros" *ngIf="otrosProveedores(item).length">
+                                        <option *ngFor="let p of otrosProveedores(item)" [value]="p.id">{{ p.nombre }}{{ p.acreditadoMaga ? ' · MAGA' : '' }}</option>
+                                    </optgroup>
+                                </select>
+                                <ng-template #provFijo>{{ item.proveedor ?? '—' }}</ng-template>
+                            </td>
+                            <td data-label="Subtotal" class="num fw-600">{{ item.subtotalQ == null ? '—' : ('Q ' + (item.subtotalQ | number:'1.2-2')) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="hint pie" *ngIf="esOpf && !d.proveedores.length">No hay proveedores registrados para la escuela. Agrégalos en Proveedores.</p>
+        </section>
+
+        <!-- Días -->
+        <section class="card" *ngIf="pestana === 'dias'">
+            <p class="hint">El sistema reparte los menús en orden. Cambia el menú de un día si lo necesitas; al guardar se recalculan las compras.</p>
+            <div class="dias">
+                <div class="dia" *ngFor="let dia of diasEditados; let i = index" [class.cambiado]="dia.opcionCodigo !== d.dias[i]?.opcionCodigo">
+                    <label [for]="'dia-' + i"><span class="dow">{{ diaSemana(dia.fecha) }}</span> {{ dia.fecha | date:'d MMM':'':'es' }}</label>
+                    <select *ngIf="puedeEditar; else diaFijo" [id]="'dia-' + i" [(ngModel)]="dia.opcionCodigo">
+                        <option *ngFor="let o of d.opciones" [value]="o">{{ o }}</option>
+                    </select>
+                    <ng-template #diaFijo><strong>{{ dia.opcionCodigo }}</strong></ng-template>
+                </div>
+            </div>
+            <div class="total-bar" *ngIf="puedeEditar">
+                <span class="hint">{{ diasCambiados ? 'Tienes cambios sin guardar.' : 'Sin cambios.' }}</span>
+                <div class="toolbar sin-margen">
+                    <button class="btn-secondary" type="button" (click)="deshacerDias()" [disabled]="!diasCambiados || guardandoDias">Deshacer</button>
+                    <button class="btn-primary" type="button" (click)="guardarDias()" [disabled]="!diasCambiados || guardandoDias">
+                        <mat-icon>save</mat-icon> {{ guardandoDias ? 'Guardando...' : 'Guardar días' }}
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Semanas -->
+        <section class="card" *ngIf="pestana === 'semanas'">
+            <p class="hint">El presupuesto de cada semana es proporcional a sus días. Lo que no es perecedero se compra la primera semana, por eso esa semana puede pasarse.</p>
+            <div class="table-wrap">
+                <table class="tabla-tarjetas">
+                    <thead><tr><th>Semana</th><th>Días</th><th class="num">Presupuesto</th><th class="num">Compras</th><th>Sin precio</th></tr></thead>
+                    <tbody>
+                        <tr *ngFor="let s of d.semanas">
+                            <td data-label="Semana"><span class="fw-600">{{ s.semana }}</span> · {{ s.desde | date:'d MMM':'':'es' }} al {{ s.hasta | date:'d MMM':'':'es' }}</td>
+                            <td data-label="Días">{{ s.dias }}</td>
+                            <td data-label="Presupuesto" class="num">Q {{ s.presupuestoQ | number:'1.2-2' }}</td>
+                            <td data-label="Compras" class="num" [class.texto-mal]="s.comprasQ > s.presupuestoQ">Q {{ s.comprasQ | number:'1.2-2' }}</td>
+                            <td data-label="Sin precio">{{ s.itemsSinPrecio || '—' }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </ng-container>
+</div>
+
+<app-confirm-modal
+    [open]="pidiendoConfirmacion"
+    title="Confirmar plan"
+    [message]="mensajeConfirmacion"
+    [confirmText]="confirmando ? 'Confirmando...' : 'Confirmar plan'"
+    variant="success"
+    (confirmed)="confirmar()"
+    (cancelled)="pidiendoConfirmacion = false">
+</app-confirm-modal>
+
+<app-confirm-modal
+    [open]="!!regenerar"
+    title="Volver a generar"
+    message="Se vuelve a calcular el plan con el menú de hoy. Cada alimento conserva el precio y el proveedor que ya tiene."
+    confirmText="Volver a generar"
+    variant="primary"
+    (confirmed)="regenerar && generar(regenerar)"
+    (cancelled)="regenerar = null">
+</app-confirm-modal>

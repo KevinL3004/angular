@@ -200,6 +200,11 @@
                 <div class="form-field"><label for="per-fin">Hasta</label><input id="per-fin" type="date" [(ngModel)]="periodoForm.fechaFin"></div>
             </div>
             <small class="field-error" *ngIf="periodoForm.fechaInicio && periodoForm.fechaFin && periodoForm.fechaFin < periodoForm.fechaInicio">La fecha final debe ser igual o posterior a la inicial.</small>
+            <div class="form-field">
+                <label for="per-af">Mínimo de agricultura familiar (%)</label>
+                <input id="per-af" type="number" min="0" max="100" step="1" [(ngModel)]="periodoForm.minimoAgriculturaFamiliar">
+                <small>La ley pide al menos 50 %. Los menús 2026 piden 70 %. El plan de cada escuela avisa si no llega.</small>
+            </div>
         </div>
         <footer class="modal-foot"><button class="btn-secondary" type="button" (click)="periodoForm = null">Cancelar</button><button class="btn-primary" type="button" (click)="guardarPeriodo()" [disabled]="!periodoValido || guardandoPeriodo">{{ guardandoPeriodo ? 'Guardando...' : 'Guardar periodo' }}</button></footer>
     </section>

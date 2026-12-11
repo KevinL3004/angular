@@ -12,6 +12,9 @@ export class MenusService {
   getAlimentos(): Observable<ApiResponse<any[]>> {
     return this.http.get<ApiResponse<any[]>>(`${this.api}/alimentos`);
   }
+  actualizarAlimento(id: string, data: any): Observable<ApiResponse<any>> {
+    return this.http.patch<ApiResponse<any>>(`${this.api}/alimentos/${id}`, data);
+  }
   crearAlimento(data: any): Observable<ApiResponse<any>> {
     return this.http.post<ApiResponse<any>>(`${this.api}/alimentos`, data);
   }

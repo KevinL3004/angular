@@ -43,7 +43,7 @@ export class PlanificacionPage implements OnInit {
 
   // Periodos
   cargandoPeriodos = true;
-  periodoForm: { id?: string; anio: number; nombre: string; fechaInicio: string; fechaFin: string; diasEfectivos: number | null } | null = null;
+  periodoForm: { id?: string; anio: number; nombre: string; fechaInicio: string; fechaFin: string; diasEfectivos: number | null; minimoAgriculturaFamiliar: number | null } | null = null;
   guardandoPeriodo = false;
 
   // Montos
@@ -156,23 +156,24 @@ export class PlanificacionPage implements OnInit {
   }
 
   nuevoPeriodo(): void {
-    this.periodoForm = { anio: new Date().getFullYear(), nombre: '', fechaInicio: '', fechaFin: '', diasEfectivos: null };
+    this.periodoForm = { anio: new Date().getFullYear(), nombre: '', fechaInicio: '', fechaFin: '', diasEfectivos: null, minimoAgriculturaFamiliar: 50 };
   }
 
   editarPeriodo(p: Periodo): void {
-    this.periodoForm = { id: p.id, anio: p.anio, nombre: p.nombre, fechaInicio: p.fechaInicio, fechaFin: p.fechaFin, diasEfectivos: p.diasEfectivos };
+    this.periodoForm = { id: p.id, anio: p.anio, nombre: p.nombre, fechaInicio: p.fechaInicio, fechaFin: p.fechaFin, diasEfectivos: p.diasEfectivos, minimoAgriculturaFamiliar: p.minimoAgriculturaFamiliar ?? 50 };
   }
 
   get periodoValido(): boolean {
     const f = this.periodoForm;
     return !!f && f.nombre.trim().length >= 2 && !!f.fechaInicio && !!f.fechaFin && f.fechaFin >= f.fechaInicio
-      && !!f.diasEfectivos && f.diasEfectivos >= 1 && f.diasEfectivos <= 366;
+      && !!f.diasEfectivos && f.diasEfectivos >= 1 && f.diasEfectivos <= 366
+      && f.minimoAgriculturaFamiliar != null && f.minimoAgriculturaFamiliar >= 0 && f.minimoAgriculturaFamiliar <= 100;
   }
 
   guardarPeriodo(): void {
     const f = this.periodoForm;
     if (!f || !this.periodoValido) return;
-    const datos = { nombre: f.nombre.trim(), fechaInicio: f.fechaInicio, fechaFin: f.fechaFin, diasEfectivos: Number(f.diasEfectivos) };
+    const datos = { nombre: f.nombre.trim(), fechaInicio: f.fechaInicio, fechaFin: f.fechaFin, diasEfectivos: Number(f.diasEfectivos), minimoAgriculturaFamiliar: Math.round(Number(f.minimoAgriculturaFamiliar)) };
     const req = f.id
       ? this.svc.actualizarPeriodo(f.id, datos)
       : this.svc.crearPeriodo({ ...datos, anio: Number(f.anio) });

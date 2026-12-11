@@ -13,9 +13,9 @@
         <app-empty-state *ngIf="!proveedores.length && !error" icon="store" title="Sin proveedores" subtitle="No hay proveedores registrados para esta escuela"></app-empty-state>
         <div class="table-wrap" *ngIf="proveedores.length">
             <table>
-                <thead><tr><th>Nombre</th><th>Contacto</th><th>Teléfono</th><th>NIT</th><th>Productos</th><th>Estado</th><th *ngIf="puedeToggle">Acciones</th></tr></thead>
+                <thead><tr><th>Nombre</th><th>Municipio</th><th>Contacto</th><th>Teléfono</th><th>NIT</th><th>Productos</th><th>Estado</th><th *ngIf="puedeToggle">Acciones</th></tr></thead>
                 <tbody><tr *ngFor="let proveedor of proveedores">
-                    <td class="fw-600">{{ proveedor.nombre }}</td><td>{{ proveedor.contacto || '—' }}</td><td>{{ proveedor.telefono || '—' }}</td><td>{{ proveedor.nit || '—' }}</td><td>{{ proveedor.productosQueProvee || '—' }}</td>
+                    <td class="fw-600">{{ proveedor.nombre }} <span class="badge green" *ngIf="proveedor.acreditadoMaga" title="Acreditado por MAGA como agricultura familiar">MAGA</span></td><td>{{ proveedor.municipio || '—' }}</td><td>{{ proveedor.contacto || '—' }}</td><td>{{ proveedor.telefono || '—' }}</td><td>{{ proveedor.nit || '—' }}</td><td>{{ proveedor.productosQueProvee || '—' }}</td>
                     <td><span class="badge" [class.green]="proveedor.activo" [class.red]="!proveedor.activo">{{ proveedor.activo ? 'Activo' : 'Inactivo' }}</span></td>
                     <td *ngIf="puedeToggle"><button class="btn-secondary" type="button" (click)="toggle(proveedor)">{{ proveedor.activo ? 'Desactivar' : 'Activar' }}</button></td>
                 </tr></tbody>
@@ -40,7 +40,9 @@
         <div class="modal-body">
             <div class="form-field"><label>Nombre</label><input [(ngModel)]="nuevo.nombre" required></div>
             <div class="form-row cols-2"><div class="form-field"><label>Contacto</label><input [(ngModel)]="nuevo.contacto"></div><div class="form-field"><label>Teléfono</label><input [(ngModel)]="nuevo.telefono"></div></div>
-            <div class="form-field"><label>NIT</label><input [(ngModel)]="nuevo.nit"></div>
+            <div class="form-row cols-2"><div class="form-field"><label>NIT</label><input [(ngModel)]="nuevo.nit"></div><div class="form-field"><label>Municipio</label><input [(ngModel)]="nuevo.municipio" maxlength="100"></div></div>
+            <label class="check"><input type="checkbox" [(ngModel)]="nuevo.acreditadoMaga"> Acreditado por MAGA como agricultura familiar</label>
+            <small>El plan sugiere primero a los proveedores acreditados y a los del mismo municipio.</small>
             <div class="form-field"><label>Productos que provee</label><textarea [(ngModel)]="nuevo.productosQueProvee" rows="3"></textarea></div>
         </div>
         <div class="modal-foot"><button class="btn-secondary" type="button" (click)="showModal = false">Cancelar</button><button class="btn-primary" type="button" (click)="guardar()" [disabled]="guardando || !nuevo.nombre">{{ guardando ? 'Guardando...' : 'Guardar proveedor' }}</button></div>
