@@ -7,6 +7,12 @@
         <span class="page-title">SIPAE</span>
     </div>
     <div class="topbar-right">
+        <a class="btn-logout btn-avisos" routerLink="/notificaciones"
+            [attr.aria-label]="avisos.noLeidas() ? 'Avisos: ' + avisos.noLeidas() + ' sin leer' : 'Avisos'"
+            [title]="avisos.noLeidas() ? avisos.noLeidas() + ' avisos sin leer' : 'Avisos'">
+            <mat-icon>{{ avisos.noLeidas() ? 'notifications_active' : 'notifications' }}</mat-icon>
+            <span class="avisos-badge" *ngIf="avisos.noLeidas()" aria-hidden="true">{{ avisos.noLeidas() > 99 ? '99+' : avisos.noLeidas() }}</span>
+        </a>
         <button class="btn-logout" type="button" (click)="tema.siguiente()"
             [attr.aria-label]="temas[tema.tema()].texto + '. Cambiar modo'" [title]="temas[tema.tema()].texto + ' (clic para cambiar)'">
             <mat-icon>{{ temas[tema.tema()].icono }}</mat-icon>

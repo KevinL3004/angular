@@ -111,3 +111,24 @@
         display: none;
     }
 }
+
+.btn-avisos {
+    position: relative;
+    text-decoration: none;
+}
+
+.avisos-badge {
+    position: absolute;
+    top: 0;
+    right: -2px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: #f85149;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 17px;
+    text-align: center;
+}

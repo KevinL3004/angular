@@ -1,0 +1,38 @@
+<div class="page">
+    <app-page-header title="Avisos" subtitle="Recordatorios de compras, recepciones, verificaciones y cierres de periodo">
+        <button class="btn-secondary" type="button" *ngIf="hayNoLeidos" [disabled]="marcandoTodas" (click)="marcarTodas()">
+            <mat-icon>done_all</mat-icon> {{ marcandoTodas ? 'Marcando...' : 'Marcar todos como leídos' }}
+        </button>
+    </app-page-header>
+
+    <div class="card correo" *ngIf="preferenciasCargadas">
+        <label class="switch">
+            <input type="checkbox" [checked]="avisosCorreo" [disabled]="guardandoPreferencia || !tieneCorreo"
+                (change)="cambiarCorreo($any($event.target).checked)">
+            <span>Recibir un resumen diario por correo (7:00 a. m.)</span>
+        </label>
+        <p class="hint" *ngIf="!tieneCorreo">Tu usuario no tiene correo. Pide que lo agreguen para recibir el resumen.</p>
+        <p class="hint" *ngIf="mensajePreferencia" role="status">{{ mensajePreferencia }}</p>
+    </div>
+
+    <app-loading *ngIf="loading"></app-loading>
+    <div class="card" *ngIf="!loading">
+        <div class="alert danger" *ngIf="error"><mat-icon>error_outline</mat-icon>{{ error }}</div>
+        <app-empty-state *ngIf="!avisos.length && !error" icon="notifications_none" title="Todo al día"
+            subtitle="No tienes avisos pendientes"></app-empty-state>
+        <ul class="avisos" *ngIf="avisos.length">
+            <li *ngFor="let aviso of avisos" class="aviso" [class.no-leida]="!aviso.leida">
+                <mat-icon class="aviso-icono" [ngClass]="aviso.tipo">{{ icono(aviso.tipo) }}</mat-icon>
+                <button type="button" class="aviso-cuerpo" (click)="abrir(aviso)">
+                    <span class="aviso-titulo">{{ aviso.titulo }}</span>
+                    <span class="aviso-mensaje">{{ aviso.mensaje }}</span>
+                    <span class="aviso-fecha">{{ aviso.creadoEn | date:'d MMM, h:mm a':'':'es' }}</span>
+                </button>
+                <button type="button" class="btn-icon" *ngIf="!aviso.leida" (click)="marcar(aviso)"
+                    aria-label="Marcar como leído" title="Marcar como leído">
+                    <mat-icon>check</mat-icon>
+                </button>
+            </li>
+        </ul>
+    </div>
+</div>

@@ -1,0 +1,100 @@
+.correo {
+  padding: 14px 24px;
+  margin-bottom: 16px;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+
+  input { width: 18px; height: 18px; accent-color: var(--primary); }
+}
+
+.hint {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.avisos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--border);
+
+  &:last-child { border-bottom: none; }
+}
+
+.aviso-icono {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--muted);
+
+  &.compra_rechazada { color: var(--danger); }
+  &.compra_verificada { color: var(--success); }
+  &.cierre_periodo, &.plan_sin_confirmar { color: var(--warning); }
+  &.recepcion_pendiente, &.verificacion_pendiente, &.compra_proxima { color: var(--info); }
+}
+
+.aviso-cuerpo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover .aviso-titulo { text-decoration: underline; }
+}
+
+.aviso-titulo {
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.no-leida .aviso-titulo {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.aviso-mensaje {
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.aviso-fecha {
+  color: var(--muted-2);
+  font-size: 11px;
+}
+
+.btn-icon {
+  flex-shrink: 0;
+  display: flex;
+  padding: 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+
+  &:hover { background: var(--surface-3); color: var(--text); }
+}

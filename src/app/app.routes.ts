@@ -81,6 +81,13 @@ export const routes: Routes = [
                 loadChildren: () =>
                     import('./modules/liquidaciones/liquidaciones-module').then(m => m.LiquidacionesModule),
             },
+            {
+                path: 'notificaciones',
+                canActivate: [roleGuard],
+                data: { modulo: 'notificaciones' },
+                loadChildren: () =>
+                    import('./modules/notificaciones/notificaciones-module').then(m => m.NotificacionesModule),
+            },
         ],
     },
 

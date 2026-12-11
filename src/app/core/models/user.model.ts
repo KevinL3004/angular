@@ -31,9 +31,9 @@ export const ROL_LABELS: Record<RolUsuario, string> = {
 };
 
 export const ROL_PERMISOS: Record<RolUsuario, string[]> = {
-    tecnico_mineduc: ['dashboard', 'personas', 'users', 'escuelas', 'menus', 'planificacion', 'inventario', 'compras', 'liquidaciones', 'proveedores'],
-    director: ['dashboard', 'personas', 'users', 'menus', 'inventario', 'compras', 'liquidaciones', 'proveedores'],
-    docente_encargado: ['dashboard', 'menus', 'inventario', 'compras'],
-    secretaria_opf: ['dashboard', 'menus', 'inventario', 'compras', 'liquidaciones', 'proveedores'],
-    supervisor: ['dashboard', 'menus', 'inventario', 'compras', 'liquidaciones'],
+    tecnico_mineduc: ['dashboard', 'personas', 'users', 'escuelas', 'menus', 'planificacion', 'inventario', 'compras', 'liquidaciones', 'proveedores', 'notificaciones'],
+    director: ['dashboard', 'personas', 'users', 'menus', 'inventario', 'compras', 'liquidaciones', 'proveedores', 'notificaciones'],
+    docente_encargado: ['dashboard', 'menus', 'inventario', 'compras', 'notificaciones'],
+    secretaria_opf: ['dashboard', 'menus', 'inventario', 'compras', 'liquidaciones', 'proveedores', 'notificaciones'],
+    supervisor: ['dashboard', 'menus', 'inventario', 'compras', 'liquidaciones', 'notificaciones'],
 };
