@@ -28,12 +28,12 @@ import { MatIconModule } from '@angular/material/icon';
     .page-title {
       font-size: 20px;
       font-weight: 700;
-      color: #111827;
+      color: var(--text);
       margin: 0 0 4px;
     }
     .page-sub {
       font-size: 13px;
-      color: #6b7280;
+      color: var(--muted);
       margin: 0;
     }
     .header-actions {

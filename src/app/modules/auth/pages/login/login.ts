@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth';
 import { finalize } from 'rxjs';
 
@@ -17,6 +17,7 @@ export class Login {
   form: FormGroup;
   loading = false;
   error = '';
+  aviso = '';
   showPass = false;
 
   constructor(
@@ -24,7 +25,12 @@ export class Login {
     private auth: AuthService,
     private router: Router,
     private cdr: ChangeDetectorRef,
+    route: ActivatedRoute,
   ) {
+    const motivo = route.snapshot.queryParamMap.get('motivo');
+    if (motivo === 'inactividad') this.aviso = 'Cerramos tu sesión porque pasaron 15 minutos sin uso.';
+    if (motivo === 'expirada') this.aviso = 'Tu sesión terminó. Vuelve a entrar.';
+
     // Si ya tiene sesión, redirigir
     if (this.auth.loggedIn()) this.router.navigate(['/dashboard']);
 

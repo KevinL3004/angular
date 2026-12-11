@@ -13,7 +13,7 @@
 }
 
 .modal {
-    background: #fff;
+    background: var(--surface);
     border-radius: 12px;
     width: 560px;
     max-width: 95vw;
@@ -22,7 +22,7 @@
 
 .modal-head {
     padding: 18px 24px;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--border);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -30,7 +30,7 @@
     h3 {
         font-size: 16px;
         font-weight: 700;
-        color: #111827;
+        color: var(--text);
         margin: 0;
     }
 }
@@ -39,12 +39,12 @@
     background: none;
     border: none;
     cursor: pointer;
-    color: #9ca3af;
+    color: var(--muted-2);
     display: flex;
     align-items: center;
 
     &:hover {
-        color: #374151;
+        color: var(--text-2);
     }
 }
 
@@ -54,15 +54,15 @@
 
 .modal-foot {
     padding: 14px 24px;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--border);
     display: flex;
     justify-content: flex-end;
     gap: 10px;
 }
-.hint { color: #6b7280; font-size: 13px; margin: 0 0 10px; }
+.hint { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .maga {
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--border);
     border-radius: 8px;
     padding: 10px 12px;
     margin: 0 0 14px;

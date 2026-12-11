@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../../../../core/services/auth';
 import { LayoutService } from '../../../../core/services/layout';
 import { ROL_LABELS } from '../../../../core/models/user.model';
+import { TemaService } from '../../../../core/services/tema';
 
 @Component({
   selector: 'app-topbar',
@@ -23,7 +24,13 @@ export class Topbar {
     return rol ? ROL_LABELS[rol] : '';
   });
 
-  constructor(private auth: AuthService, public layout: LayoutService) { }
+  readonly temas = {
+    sistema: { icono: 'brightness_auto', texto: 'Modo: igual que el sistema' },
+    claro: { icono: 'light_mode', texto: 'Modo claro' },
+    oscuro: { icono: 'dark_mode', texto: 'Modo oscuro' },
+  } as const;
+
+  constructor(private auth: AuthService, public layout: LayoutService, public tema: TemaService) { }
 
   logout(): void { this.auth.logout(); }
 }

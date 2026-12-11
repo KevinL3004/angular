@@ -1,10 +1,10 @@
-.hint { color: #6b7280; font-size: 13px; margin: 0 0 10px; }
+.hint { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
 .fw-600 { font-weight: 600; }
 .num { text-align: right; white-space: nowrap; }
-.icon-button { border: 0; background: transparent; color: #4b5563; cursor: pointer; padding: 6px; }
+.icon-button { border: 0; background: transparent; color: var(--text-2); cursor: pointer; padding: 6px; }
 .alert button { margin-left: auto; }
-.texto-mal { color: #b91c1c !important; }
-.texto-bien { color: #15803d !important; }
+.texto-mal { color: var(--danger) !important; }
+.texto-bien { color: var(--success) !important; }
 
 .form-field.compact { margin-bottom: 12px; max-width: 420px; }
 
@@ -26,7 +26,7 @@
     flex-wrap: wrap;
     margin-top: 12px;
     padding-top: 12px;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--border);
 
     .hint { margin: 0; }
 }
@@ -68,7 +68,7 @@
     gap: 18px;
     flex-wrap: wrap;
 
-    small { display: block; color: #6b7280; font-size: 11px; text-transform: uppercase; letter-spacing: .4px; }
+    small { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .4px; }
     strong { font-size: 16px; }
 }
 
@@ -92,42 +92,42 @@
 }
 
 .dato {
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--border);
     border-radius: 8px;
     padding: 10px 12px;
     display: flex;
     flex-direction: column;
     gap: 4px;
 
-    > small:first-child { color: #6b7280; font-size: 11px; text-transform: uppercase; letter-spacing: .4px; }
-    > small { color: #6b7280; font-size: 12px; }
-    strong { font-size: 20px; color: #111827; }
+    > small:first-child { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .4px; }
+    > small { color: var(--muted); font-size: 12px; }
+    strong { font-size: 20px; color: var(--text); }
 }
 
 .barra {
     height: 6px;
     border-radius: 999px;
-    background: #e5e7eb;
+    background: var(--surface-3);
     overflow: hidden;
 
-    span { display: block; height: 100%; background: #16a34a; }
-    span.mal { background: #dc2626; }
+    span { display: block; height: 100%; background: var(--success); }
+    span.mal { background: var(--danger); }
 }
 
 // ── Tabla de compras ──
-.sub { display: block; color: #6b7280; font-size: 11px; margin-top: 2px; white-space: normal; }
-.sub.aviso { color: #b45309; }
-.link { border: 0; background: none; color: #1d4ed8; cursor: pointer; padding: 0 0 0 4px; font-size: 11px; text-decoration: underline; }
+.sub { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; white-space: normal; }
+.sub.aviso { color: var(--warning); }
+.link { border: 0; background: none; color: var(--info); cursor: pointer; padding: 0 0 0 4px; font-size: 11px; text-decoration: underline; }
 .guardando { opacity: .55; }
 .pie { margin: 12px 0 0; }
 
 table input,
 table select {
-    border: 1px solid #d1d5db;
+    border: 1px solid var(--border-strong);
     border-radius: 6px;
     padding: 6px 8px;
     font: inherit;
-    background: #fff;
+    background: var(--surface);
 }
 
 table input[type='number'] { width: 90px; text-align: right; }
@@ -148,17 +148,17 @@ table select { max-width: 200px; }
 }
 
 .dia {
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--border);
     border-radius: 8px;
     padding: 8px 10px;
     display: flex;
     flex-direction: column;
     gap: 6px;
 
-    label { font-size: 12px; color: #374151; }
+    label { font-size: 12px; color: var(--text-2); }
     .dow { text-transform: capitalize; font-weight: 700; }
-    select { border: 1px solid #d1d5db; border-radius: 6px; padding: 5px 6px; font: inherit; }
-    &.cambiado { border-color: #f59e0b; background: #fffbeb; }
+    select { border: 1px solid var(--border-strong); border-radius: 6px; padding: 5px 6px; font: inherit; }
+    &.cambiado { border-color: var(--warning); background: var(--warning-bg); }
 }
 
 // En el teléfono cada fila de la tabla es una tarjeta, con la etiqueta de cada dato.
@@ -168,7 +168,7 @@ table select { max-width: 200px; }
 
         tbody tr {
             display: block;
-            border: 1px solid #e5e7eb;
+            border: 1px solid var(--border);
             border-radius: 8px;
             padding: 8px 10px;
             margin-bottom: 10px;
@@ -187,7 +187,7 @@ table select { max-width: 200px; }
                 content: attr(data-label);
                 font-size: 11px;
                 font-weight: 700;
-                color: #6b7280;
+                color: var(--muted);
                 text-transform: uppercase;
                 text-align: left;
                 flex-shrink: 0;

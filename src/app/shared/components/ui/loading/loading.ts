@@ -19,7 +19,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
       justify-content: center;
       padding: 60px 0;
       gap: 14px;
-      color: #6b7280;
+      color: var(--muted);
       font-size: 13px;
     }
   `],

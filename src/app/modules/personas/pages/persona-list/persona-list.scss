@@ -7,24 +7,24 @@
 	input {
 		flex: 1;
 		min-width: 0;
-		border: 1.5px solid #d1d5db;
+		border: 1.5px solid var(--border-strong);
 		border-radius: 7px;
 		padding: 9px 12px;
 		font-size: 14px;
 		font-family: inherit;
 		outline: none;
 
-		&:focus { border-color: #1a2332; }
+		&:focus { border-color: var(--text); }
 	}
 }
 
 .fw-600 { font-weight: 600; }
 .actions { white-space: nowrap; }
-.icon-button { border: 0; background: transparent; color: #4b5563; cursor: pointer; padding: 6px; }
-.icon-button:hover { color: #111827; }
+.icon-button { border: 0; background: transparent; color: var(--text-2); cursor: pointer; padding: 6px; }
+.icon-button:hover { color: var(--text); }
 
 .check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-.vacio { color: #6b7280; margin: 0; }
+.vacio { color: var(--muted); margin: 0; }
 
 .usuarios {
 	list-style: none;
@@ -37,7 +37,7 @@
 		align-items: center;
 		gap: 10px;
 		padding: 10px 0;
-		border-bottom: 1px solid #f3f4f6;
+		border-bottom: 1px solid var(--border);
 	}
 
 	code { font-family: monospace; font-size: 13px; }

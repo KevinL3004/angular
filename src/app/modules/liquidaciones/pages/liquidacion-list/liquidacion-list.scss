@@ -3,24 +3,24 @@
 }
 
 .text-muted {
-    color: #9ca3af;
+    color: var(--muted-2);
     font-size: 12px;
 }
 
 .text-green {
-    color: #16a34a;
+    color: var(--success);
     font-weight: 600;
 }
 
 .text-red {
-    color: #dc2626;
+    color: var(--danger);
     font-weight: 600;
 }
 
 .pct-bar {
     width: 80px;
     height: 6px;
-    background: #e5e7eb;
+    background: var(--surface-3);
     border-radius: 99px;
     overflow: hidden;
     display: inline-block;
@@ -30,14 +30,14 @@
 
 .pct-fill {
     height: 100%;
-    background: #1a2332;
+    background: var(--primary);
     border-radius: 99px;
     transition: width .3s;
 }
 
 .pct-label {
     font-size: 11px;
-    color: #6b7280;
+    color: var(--muted);
     font-weight: 600;
 }
 
@@ -57,7 +57,7 @@
 }
 
 .modal {
-    background: #fff;
+    background: var(--surface);
     border-radius: 12px;
     width: 500px;
     max-width: 95vw;
@@ -66,7 +66,7 @@
 
 .modal-head {
     padding: 18px 24px;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--border);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -74,7 +74,7 @@
     h3 {
         font-size: 16px;
         font-weight: 700;
-        color: #111827;
+        color: var(--text);
         margin: 0;
     }
 }
@@ -83,7 +83,7 @@
     background: none;
     border: none;
     cursor: pointer;
-    color: #9ca3af;
+    color: var(--muted-2);
     display: flex;
 }
 
@@ -93,7 +93,7 @@
 
 .modal-foot {
     padding: 14px 24px;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--border);
     display: flex;
     justify-content: flex-end;
     gap: 10px;

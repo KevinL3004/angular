@@ -7,6 +7,10 @@
         <span class="page-title">SIPAE</span>
     </div>
     <div class="topbar-right">
+        <button class="btn-logout" type="button" (click)="tema.siguiente()"
+            [attr.aria-label]="temas[tema.tema()].texto + '. Cambiar modo'" [title]="temas[tema.tema()].texto + ' (clic para cambiar)'">
+            <mat-icon>{{ temas[tema.tema()].icono }}</mat-icon>
+        </button>
         <div class="user-info">
             <div class="user-avatar">
                 {{ usuario()?.nombreCompleto?.charAt(0) ?? 'U' }}

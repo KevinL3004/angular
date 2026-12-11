@@ -36,6 +36,10 @@
                 </span>
             </div>
 
+            <div class="login-aviso" *ngIf="aviso && !error" role="status">
+                <mat-icon>schedule</mat-icon>
+                {{ aviso }}
+            </div>
             <div class="login-error" *ngIf="error">
                 <mat-icon>error_outline</mat-icon>
                 {{ error }}

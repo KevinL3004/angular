@@ -10,7 +10,7 @@
 
     <div class="card" style="padding:14px 24px;margin-bottom:16px">
         <input type="text" [(ngModel)]="filtro" placeholder="Buscar por nombre o grupo..."
-            style="width:100%;border:1.5px solid #d1d5db;border-radius:7px;padding:8px 12px;font-size:13px;outline:none;font-family:inherit">
+            style="width:100%;border:1.5px solid var(--border-strong);border-radius:7px;padding:8px 12px;font-size:13px;outline:none;font-family:inherit">
     </div>
 
     <div class="alert warning" *ngIf="puedeEditar && !loading && sinPrecio" role="status">

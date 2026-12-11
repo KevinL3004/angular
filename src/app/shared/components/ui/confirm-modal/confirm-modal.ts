@@ -51,9 +51,9 @@ import { MatIconModule } from '@angular/material/icon';
       width: 440px;
       max-width: calc(100vw - 32px);
       overflow: hidden;
-      border: 1px solid #e5e7eb;
+      border: 1px solid var(--border);
       border-radius: 10px;
-      background: #fff;
+      background: var(--surface);
       box-shadow: 0 24px 64px rgba(15, 23, 42, .24);
     }
 
@@ -62,12 +62,12 @@ import { MatIconModule } from '@angular/material/icon';
       align-items: center;
       justify-content: space-between;
       padding: 18px 22px;
-      border-bottom: 1px solid #e5e7eb;
+      border-bottom: 1px solid var(--border);
     }
 
     .modal-head h3 {
       margin: 0;
-      color: #111827;
+      color: var(--text);
       font-size: 16px;
     }
 
@@ -75,7 +75,7 @@ import { MatIconModule } from '@angular/material/icon';
       display: inline-flex;
       border: 0;
       background: transparent;
-      color: #6b7280;
+      color: var(--muted);
       cursor: pointer;
     }
 
@@ -85,7 +85,7 @@ import { MatIconModule } from '@angular/material/icon';
 
     .modal-body p {
       margin: 0;
-      color: #4b5563;
+      color: var(--text-2);
       line-height: 1.55;
     }
 
@@ -94,7 +94,7 @@ import { MatIconModule } from '@angular/material/icon';
       justify-content: flex-end;
       gap: 10px;
       padding: 14px 22px;
-      border-top: 1px solid #e5e7eb;
+      border-top: 1px solid var(--border);
     }
   `],
 })

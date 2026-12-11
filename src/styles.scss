@@ -10,19 +10,85 @@
   padding: 0;
 }
 
-:root {
+// Colores de la app. Claro por defecto; oscuro si la persona lo elige o si su
+// sistema está en oscuro y eligió "Sistema" (ver core/services/tema.ts).
+// Los textos sobre fondo cumplen contraste 4.5:1 (WCAG AA) en los dos modos.
+@mixin tema-oscuro {
+  color-scheme: dark;
   --bg: #0d1117;
   --surface: #161b22;
   --surface-2: #1c2128;
+  --surface-3: #262c36;
   --border: #30363d;
+  --border-strong: #484f58;
   --text: #e6edf3;
-  --muted: #8b949e;
+  --text-2: #c9d1d9;
+  --muted: #9da7b3;
+  --muted-2: #8b949e;
+  --primary: #00838f;
+  --primary-h: #00939f;
+  --accent-text: #22d3ee;
+  --success: #3fb950;
+  --success-bg: rgba(63, 185, 80, .12);
+  --success-border: rgba(63, 185, 80, .4);
+  --danger: #ff7b72;
+  --danger-bg: rgba(248, 81, 73, .12);
+  --danger-border: rgba(248, 81, 73, .4);
+  --warning: #e3b341;
+  --warning-bg: rgba(227, 179, 65, .12);
+  --warning-border: rgba(227, 179, 65, .4);
+  --info: #79b8ff;
+  --info-bg: rgba(88, 166, 255, .12);
+  --info-border: rgba(88, 166, 255, .4);
+  --purple: #d2a8ff;
+  --purple-bg: rgba(188, 140, 255, .12);
+  --purple-border: rgba(188, 140, 255, .4);
+}
+
+:root {
+  color-scheme: light;
+  --bg: #f5f6fa;
+  --surface: #fff;
+  --surface-2: #f9fafb;
+  --surface-3: #e5e7eb;
+  --border: #e5e7eb;
+  --border-strong: #d1d5db;
+  --text: #111827;
+  --text-2: #374151;
+  --muted: #5f6673;
+  --muted-2: #6b7280;
+  --primary: #1a2332;
+  --primary-h: #2d3a4d;
+  --on-dark: #fff;
   --accent: #00BCD4;
   --accent-h: #00acc1;
   --accent-lite: rgba(0, 188, 212, .12);
-  --danger: #f85149;
-  --warning: #e3b341;
-  --success: #3fb950;
+  --accent-text: #0e7490;
+  --success: #15803d;
+  --success-bg: #f0fdf4;
+  --success-border: #bbf7d0;
+  --danger: #b91c1c;
+  --danger-bg: #fef2f2;
+  --danger-border: #fecaca;
+  --warning: #b45309;
+  --warning-bg: #fffbeb;
+  --warning-border: #fde68a;
+  --info: #1d4ed8;
+  --info-bg: #eff6ff;
+  --info-border: #bfdbfe;
+  --purple: #6d28d9;
+  --purple-bg: #f5f3ff;
+  --purple-border: #ddd6fe;
+}
+
+:root[data-theme='dark'] {
+  @include tema-oscuro;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @include tema-oscuro;
+  }
 }
 
 html,
@@ -35,7 +101,7 @@ body {
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: none;
 }
 
