@@ -36,7 +36,7 @@ export class MenusService {
   guardarOpcionesRacion(id: string, items: any[], ia?: { iaRegistroId: string; iaDecision: 'aceptada' | 'editada' }): Observable<ApiResponse<any>> {
     return this.http.post<ApiResponse<any>>(`${this.api}/${id}/opciones-racion`, { items, ...ia });
   }
-  /** Claude lee el PDF y propone los renglones. No guarda nada en el menú. */
+  /** La IA lee el PDF y propone los renglones. No guarda nada en el menú. */
   leerConIa(id: string): Observable<ApiResponse<any>> {
     return this.http.post<ApiResponse<any>>(`${this.api}/${id}/extraer`, {});
   }
