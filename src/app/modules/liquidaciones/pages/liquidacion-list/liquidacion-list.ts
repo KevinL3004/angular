@@ -5,7 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { finalize } from 'rxjs';
 import { LiquidacionesService } from '../../../../core/services/liquidaciones';
 import { ComprasService } from '../../../../core/services/compras';
-import { EscuelasService } from '../../../../core/services/escuelas';
+import { PlanesService } from '../../../../core/services/planes';
 import { AuthService } from '../../../../core/services/auth';
 import { PageHeader } from '../../../../shared/components/ui/page-header/page-header';
 import { Loading } from '../../../../shared/components/ui/loading/loading';
@@ -46,7 +46,7 @@ export class LiquidacionList implements OnInit {
   constructor(
     private svc: LiquidacionesService,
     private compSvc: ComprasService,
-    private escSvc: EscuelasService,
+    private escSvc: PlanesService,
     private auth: AuthService,
     private cdr: ChangeDetectorRef,
   ) {
@@ -57,7 +57,8 @@ export class LiquidacionList implements OnInit {
   }
 
   ngOnInit(): void {
-    this.escSvc.getAll().subscribe(r => {
+    // Solo las escuelas de la persona; las asignaciones de otra escuela no se pueden leer.
+    this.escSvc.escuelas().subscribe(r => {
       this.escuelas = r.data ?? [];
       if (this.escuelas.length) {
         this.escuelaId = this.escuelas[0].id;

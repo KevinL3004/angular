@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { InventarioService } from '../../../../core/services/inventario';
-import { EscuelasService } from '../../../../core/services/escuelas';
+import { PlanesService } from '../../../../core/services/planes';
 import { AuthService } from '../../../../core/services/auth';
 import { PageHeader } from '../../../../shared/components/ui/page-header/page-header';
 import { Loading } from '../../../../shared/components/ui/loading/loading';
@@ -36,14 +36,15 @@ export class InventarioList implements OnInit {
 
   constructor(
     private svc: InventarioService,
-    private escSvc: EscuelasService,
+    private planesService: PlanesService,
     private auth: AuthService,
     private cdr: ChangeDetectorRef,
   ) { }
 
   ngOnInit(): void {
     this.puedeMover = ['tecnico_mineduc', 'director', 'docente_encargado'].includes(this.auth.rol() ?? '');
-    this.escSvc.getAll().subscribe({
+    // Solo las escuelas de la persona (la técnico ve todas).
+    this.planesService.escuelas().subscribe({
       next: r => {
         this.escuelas = r.data ?? [];
         if (this.escuelas.length) {

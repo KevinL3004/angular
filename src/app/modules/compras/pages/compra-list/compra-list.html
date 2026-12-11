@@ -5,26 +5,36 @@
 
     <div class="card" *ngIf="escuelas.length" style="padding:14px 24px;margin-bottom:16px"><div class="form-field" style="margin:0;max-width:420px"><label>Escuela</label><select [(ngModel)]="escuelaId" (change)="cargar()"><option *ngFor="let escuela of escuelas" [value]="escuela.id">{{ escuela.nombre }}</option></select></div></div>
 
+    <div class="resumen-compras" *ngIf="resumen">
+        <div><span>Monto asignado</span><strong>Q {{ resumen.asignado | number:'1.2-2' }}</strong></div>
+        <div><span>Verificado</span><strong>Q {{ resumen.gastado | number:'1.2-2' }}</strong></div>
+        <div><span>Por revisar</span><strong>Q {{ resumen.pendiente | number:'1.2-2' }}</strong></div>
+        <div><span>Disponible</span><strong>Q {{ resumen.saldo | number:'1.2-2' }}</strong></div>
+    </div>
+
     <app-loading *ngIf="loading"></app-loading>
     <div class="card" *ngIf="!loading">
         <div class="alert danger" *ngIf="error"><mat-icon>error_outline</mat-icon>{{ error }}</div>
+        <div class="alert success" *ngIf="aviso"><mat-icon>check_circle</mat-icon>{{ aviso }}</div>
         <app-empty-state *ngIf="!compras.length && !error" icon="receipt" title="Sin compras registradas" subtitle="Todavía no se han registrado compras para esta escuela"></app-empty-state>
         <div class="table-wrap" *ngIf="compras.length">
             <table><thead><tr><th>Fecha</th><th>Plan</th><th>Proveedor</th><th>Factura</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead>
                 <tbody><tr *ngFor="let compra of compras">
-                    <td>{{ compra.fechaCompra | date:'dd/MM/yyyy' }}</td><td>{{ compra.plan?.semanaInicio }} — {{ compra.plan?.semanaFin }}</td><td>{{ compra.proveedor?.nombre || '—' }}</td><td>{{ compra.numeroFactura || '—' }}</td><td>Q {{ compra.totalGastadoQ | number:'1.2-2' }}</td><td><span class="badge" [class.green]="compra.estado === 'verificada'" [class.red]="compra.estado === 'rechazada'" [class.yellow]="compra.estado === 'registrada'">{{ compra.estado }}</span></td>
+                    <td>{{ compra.fechaCompra | date:'dd/MM/yyyy' }}</td><td>{{ compra.plan?.semanaInicio }} — {{ compra.plan?.semanaFin }}</td><td>{{ compra.proveedor?.nombre || '—' }}</td><td>{{ compra.numeroFactura || '—' }}</td><td>Q {{ compra.totalGastadoQ | number:'1.2-2' }}</td><td><span class="badge" [class.green]="compra.estado === 'verificada'" [class.red]="compra.estado === 'rechazada'" [class.yellow]="compra.estado === 'registrada'">{{ estadoTexto(compra.estado) }}</span></td>
                     <td>
                         <div class="action-btns">
                             <button class="icon-button" type="button" title="Ver detalle" [attr.aria-label]="'Ver detalle de compra ' + compra.numeroFactura" (click)="verDetalle(compra)"><mat-icon>visibility</mat-icon></button>
                             <button class="icon-button" type="button" title="Ver conciliación" (click)="abrirConciliacion(compra)"><mat-icon>fact_check</mat-icon></button>
-                            <button class="icon-button" *ngIf="compra.imagenFactura" type="button" title="Descargar factura" (click)="descargarFactura(compra)"><mat-icon>download</mat-icon></button>
+                            <button class="icon-button" *ngIf="compra.facturaAdjunta" type="button" title="Descargar factura" (click)="descargarFactura(compra)"><mat-icon>download</mat-icon></button>
                             <label class="btn-secondary file-action" *ngIf="compra.estado === 'registrada' && puedeRegistrar" [class.disabled]="facturaSubiendoId === compra.id">
-                                <mat-icon>attach_file</mat-icon>{{ compra.imagenFactura ? 'Reemplazar factura' : 'Adjuntar factura' }}
+                                <mat-icon>attach_file</mat-icon>{{ compra.facturaAdjunta ? 'Reemplazar factura' : 'Adjuntar factura' }}
                                 <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" (change)="seleccionarFactura(compra, $event)" [disabled]="facturaSubiendoId === compra.id" hidden>
                             </label>
-                            <ng-container *ngIf="puedeRevisar && compra.estado === 'registrada'"><button class="btn-success" type="button" (click)="cambiarEstado(compra, 'verificar')" [disabled]="!compra.imagenFactura">Verificar</button><button class="btn-danger" type="button" (click)="cambiarEstado(compra, 'rechazar')">Rechazar</button></ng-container>
+                            <button class="btn-secondary" *ngIf="compra.estado === 'registrada' && puedeRegistrar" type="button" (click)="abrirRecepcion(compra)"><mat-icon>inventory</mat-icon>{{ compra.recibidoEn ? 'Cambiar recepción' : 'Registrar recepción' }}</button>
+                            <ng-container *ngIf="puedeRevisar && compra.estado === 'registrada' && !esMia(compra)"><button class="btn-success" type="button" (click)="cambiarEstado(compra, 'verificar')" [disabled]="!!faltaParaVerificar(compra)" [title]="faltaParaVerificar(compra) || 'Verificar y sumar al inventario'">Verificar</button><button class="btn-danger" type="button" (click)="cambiarEstado(compra, 'rechazar')">Rechazar</button></ng-container>
                         </div>
-                        <small *ngIf="compra.estado === 'registrada' && !compra.imagenFactura">Adjunta factura antes de verificar</small>
+                        <small *ngIf="compra.estado === 'registrada' && faltaParaVerificar(compra)">{{ faltaParaVerificar(compra) }}</small>
+                        <small *ngIf="compra.estado === 'rechazada' && compra.motivoRechazo">Motivo: {{ compra.motivoRechazo }}</small>
                     </td>
                 </tr></tbody>
             </table>
@@ -54,14 +64,40 @@
 </div>
 
 <app-confirm-modal
-    [open]="!!compraPendiente && !!accionPendiente"
-    [title]="accionPendiente === 'verificar' ? 'Verificar compra' : 'Rechazar compra'"
-    [message]="'¿Confirmas ' + accionPendiente + ' la compra ' + (compraPendiente?.numeroFactura || 'sin número de factura') + ' por Q ' + (compraPendiente?.totalGastadoQ | number:'1.2-2') + '?'"
-    [confirmText]="actualizandoEstado ? 'Procesando...' : (accionPendiente === 'verificar' ? 'Verificar' : 'Rechazar')"
-    [variant]="accionPendiente === 'rechazar' ? 'danger' : 'success'"
+    [open]="!!compraPendiente && accionPendiente === 'verificar'"
+    title="Verificar compra"
+    [message]="'¿Verificas la compra ' + (compraPendiente?.numeroFactura || '') + ' por Q ' + (compraPendiente?.totalGastadoQ | number:'1.2-2') + '? Lo comprado se suma al inventario de la escuela.'"
+    [confirmText]="actualizandoEstado ? 'Procesando...' : 'Verificar'"
+    variant="success"
     (confirmed)="confirmarCambioEstado()"
     (cancelled)="compraPendiente = null; accionPendiente = null">
 </app-confirm-modal>
+
+<div class="modal-bg" *ngIf="compraPendiente && accionPendiente === 'rechazar'" (click)="compraPendiente = null; accionPendiente = null">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="rechazo-title" (click)="$event.stopPropagation()">
+        <header class="modal-head"><h3 id="rechazo-title">Rechazar compra</h3><button class="modal-close" type="button" aria-label="Cerrar" (click)="compraPendiente = null; accionPendiente = null"><mat-icon>close</mat-icon></button></header>
+        <div class="modal-body">
+            <p>Compra {{ compraPendiente.numeroFactura || 'sin número de factura' }} por Q {{ compraPendiente.totalGastadoQ | number:'1.2-2' }}. La OPF verá el motivo.</p>
+            <div class="form-field"><label for="motivo-rechazo">Motivo del rechazo</label><textarea id="motivo-rechazo" rows="3" maxlength="500" [(ngModel)]="motivoRechazo"></textarea></div>
+        </div>
+        <footer class="modal-foot"><button class="btn-secondary" type="button" (click)="compraPendiente = null; accionPendiente = null">Cancelar</button><button class="btn-danger" type="button" (click)="confirmarCambioEstado()" [disabled]="actualizandoEstado || !motivoRechazo.trim()">{{ actualizandoEstado ? 'Procesando...' : 'Rechazar' }}</button></footer>
+    </section>
+</div>
+
+<div class="modal-bg" *ngIf="compraRecepcion" (click)="compraRecepcion = null">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="recepcion-title" (click)="$event.stopPropagation()">
+        <header class="modal-head"><h3 id="recepcion-title">Recepción del producto</h3><button class="modal-close" type="button" aria-label="Cerrar" (click)="compraRecepcion = null"><mat-icon>close</mat-icon></button></header>
+        <div class="modal-body">
+            <p>Compra {{ compraRecepcion.numeroFactura || 'sin número de factura' }} de {{ compraRecepcion.proveedor?.nombre || 'proveedor sin elegir' }}. Anota cómo llegó el producto al revisarlo con los padres de familia.</p>
+            <div class="radio-group" role="radiogroup" aria-label="Cómo llegó el producto">
+                <label><input type="radio" name="conforme" [value]="true" [(ngModel)]="recepcion.conforme"> Llegó completo y en buen estado</label>
+                <label><input type="radio" name="conforme" [value]="false" [(ngModel)]="recepcion.conforme"> Faltó algo o llegó en mal estado</label>
+            </div>
+            <div class="form-field"><label for="recepcion-obs">{{ recepcion.conforme ? 'Observaciones (opcional)' : 'Qué faltó o qué llegó mal' }}</label><textarea id="recepcion-obs" rows="3" maxlength="1000" [(ngModel)]="recepcion.observaciones"></textarea></div>
+        </div>
+        <footer class="modal-foot"><button class="btn-secondary" type="button" (click)="compraRecepcion = null">Cancelar</button><button class="btn-primary" type="button" (click)="guardarRecepcion()" [disabled]="guardandoRecepcion || !recepcionValida()">{{ guardandoRecepcion ? 'Guardando...' : 'Guardar recepción' }}</button></footer>
+    </section>
+</div>
 
 <div class="modal-bg" *ngIf="compraDetalle" (click)="compraDetalle = null">
     <section class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="compra-detail-title" (click)="$event.stopPropagation()">
@@ -72,9 +108,15 @@
                 <div><dt>Factura</dt><dd>{{ compraDetalle.numeroFactura || 'Sin número' }}</dd></div>
                 <div><dt>Proveedor</dt><dd>{{ compraDetalle.proveedor?.nombre || 'Sin proveedor' }}</dd></div>
                 <div><dt>Plan</dt><dd>{{ compraDetalle.plan?.semanaInicio }} — {{ compraDetalle.plan?.semanaFin }}</dd></div>
-                <div><dt>Estado</dt><dd>{{ compraDetalle.estado }}</dd></div>
+                <div><dt>Estado</dt><dd>{{ estadoTexto(compraDetalle.estado) }}</dd></div>
                 <div><dt>Total</dt><dd>Q {{ compraDetalle.totalGastadoQ | number:'1.2-2' }}</dd></div>
+                <div><dt>Registró</dt><dd>{{ compraDetalle.registradoPor || '—' }}</dd></div>
+                <div *ngIf="compraDetalle.autorizacionFel"><dt>Autorización FEL</dt><dd>{{ compraDetalle.autorizacionFel }}</dd></div>
+                <div><dt>Recepción</dt><dd>{{ !compraDetalle.recibidoEn ? 'Pendiente' : (compraDetalle.recepcionConforme ? 'Conforme' : 'Con problemas') }}<ng-container *ngIf="compraDetalle.recibidoPor">, {{ compraDetalle.recibidoPor }}</ng-container></dd></div>
+                <div *ngIf="compraDetalle.revisadoPor"><dt>Revisó</dt><dd>{{ compraDetalle.revisadoPor }}, {{ compraDetalle.revisadoEn | date:'dd/MM/yyyy' }}</dd></div>
             </dl>
+            <p *ngIf="compraDetalle.recepcionObservaciones"><strong>Recepción:</strong> {{ compraDetalle.recepcionObservaciones }}</p>
+            <p *ngIf="compraDetalle.motivoRechazo"><strong>Motivo del rechazo:</strong> {{ compraDetalle.motivoRechazo }}</p>
             <p *ngIf="compraDetalle.observaciones"><strong>Observaciones:</strong> {{ compraDetalle.observaciones }}</p>
             <h4>Artículos</h4>
             <div class="table-wrap" *ngIf="compraDetalle.items?.length; else noItems">
@@ -113,7 +155,7 @@
                 </div>
             </div>
             <div class="form-row cols-2">
-                <div class="form-field"><label>Plan de compra</label><select [(ngModel)]="nueva.planId" (change)="seleccionarPlan()"><option value="">Seleccionar plan</option><option *ngFor="let plan of planes" [value]="plan.id">{{ plan.semanaInicio }} — {{ plan.semanaFin }} ({{ plan.estado }})</option></select></div>
+                <div class="form-field"><label>Plan de compra</label><select [(ngModel)]="nueva.planId" (change)="seleccionarPlan()"><option value="">Seleccionar plan</option><option *ngFor="let plan of planes" [value]="plan.id">{{ plan.semanaInicio }} — {{ plan.semanaFin }}</option></select><small *ngIf="!planes.length">No hay planes confirmados. Confirma el plan en Plan de compras.</small></div>
                 <div class="form-field"><label>Proveedor</label><select [(ngModel)]="nueva.proveedorId"><option value="">Sin proveedor</option><option *ngFor="let proveedor of proveedores" [value]="proveedor.id">{{ proveedor.nombre }}</option></select></div>
                 <div class="form-field"><label>Fecha de compra</label><input type="date" [(ngModel)]="nueva.fechaCompra"></div>
                 <div class="form-field"><label>Número de factura</label><input [(ngModel)]="nueva.numeroFactura"></div>
@@ -123,7 +165,7 @@
                 <select [(ngModel)]="item.alimentoId"><option value="">Alimento</option><option *ngFor="let alimento of alimentos" [value]="alimento.id">{{ alimento.nombre }}</option></select>
                 <input type="number" min="0.001" step="0.001" placeholder="Cantidad" [(ngModel)]="item.cantidadComprada">
                 <input placeholder="Unidad" [(ngModel)]="item.unidad">
-                <input type="number" min="0" step="0.01" placeholder="Precio unitario Q" [(ngModel)]="item.precioUnitarioQ">
+                <input type="number" min="0.01" step="0.01" placeholder="Precio unitario Q" [(ngModel)]="item.precioUnitarioQ">
                 <button class="icon-button" type="button" title="Quitar artículo" (click)="quitarItem(index)"><mat-icon>delete</mat-icon></button>
             </div>
             <div class="total-row">Total calculado <strong>Q {{ total() | number:'1.2-2' }}</strong></div>

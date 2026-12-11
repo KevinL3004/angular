@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { finalize } from 'rxjs';
 import { ComprasService } from '../../../../core/services/compras';
-import { EscuelasService } from '../../../../core/services/escuelas';
+import { PlanesService } from '../../../../core/services/planes';
 import { AuthService } from '../../../../core/services/auth';
 import { PageHeader } from '../../../../shared/components/ui/page-header/page-header';
 import { Loading } from '../../../../shared/components/ui/loading/loading';
@@ -34,17 +34,18 @@ export class ProveedorList implements OnInit {
 
   constructor(
     private readonly compras: ComprasService,
-    private readonly escuelasService: EscuelasService,
+    private readonly planesService: PlanesService,
     private readonly auth: AuthService,
     private readonly cdr: ChangeDetectorRef,
   ) {
     const rol = this.auth.rol();
-    this.puedeCrear = ['tecnico_mineduc', 'director', 'secretaria_opf'].includes(rol ?? '');
-    this.puedeToggle = ['tecnico_mineduc', 'director'].includes(rol ?? '');
+    // La OPF elige y administra sus proveedores; la técnico solo los ve.
+    this.puedeCrear = ['director', 'docente_encargado', 'secretaria_opf'].includes(rol ?? '');
+    this.puedeToggle = this.puedeCrear;
   }
 
   ngOnInit(): void {
-    this.escuelasService.getAll().subscribe({
+    this.planesService.escuelas().subscribe({
       next: response => {
         this.escuelas = response.data ?? [];
         if (this.escuelas.length) {

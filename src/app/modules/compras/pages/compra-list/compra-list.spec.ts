@@ -28,7 +28,7 @@ describe('CompraList: factura FEL', () => {
     });
     expect(lista.nueva.numeroFactura).toBe('A1B2-123');
     expect(lista.nueva.fechaCompra).toBe('2027-02-03');
-    expect(lista.nueva.observaciones).toContain('UUID-1');
+    expect(lista.nueva.autorizacionFel).toBe('UUID-1');
     expect(lista.nueva.items).toEqual([
       { alimentoId: 'a1', cantidadComprada: 25, unidad: 'lb', precioUnitarioQ: 7 },
       { alimentoId: '', cantidadComprada: 10, unidad: 'lb', precioUnitarioQ: 5 },
@@ -46,5 +46,43 @@ describe('CompraList: factura FEL', () => {
     lista.quitarFel();
     expect(lista.fel).toBeNull();
     expect(lista.nueva.items).toEqual([]);
+  });
+});
+
+describe('CompraList: revisión', () => {
+  function crear() {
+    TestBed.configureTestingModule({
+      imports: [CompraList],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations()],
+    });
+    return TestBed.createComponent(CompraList).componentInstance;
+  }
+  const compra = (extra: Record<string, unknown> = {}) => ({
+    id: 'c1', estado: 'registrada', registradoPorId: 'otra', numeroFactura: 'A-1', facturaAdjunta: true,
+    proveedor: { nombre: 'Tienda', nit: '1234567' }, recibidoEn: '2026-12-10', recepcionConforme: true, ...extra,
+  });
+
+  it('dice qué falta antes de verificar', () => {
+    const lista = crear();
+    expect(lista.faltaParaVerificar(compra())).toBe('');
+    expect(lista.faltaParaVerificar(compra({ facturaAdjunta: false, recibidoEn: null })))
+      .toBe('Falta la factura, la recepción');
+    expect(lista.faltaParaVerificar(compra({ proveedor: { nombre: 'x', nit: null }, recepcionConforme: false })))
+      .toBe('Falta el NIT del proveedor, una recepción conforme');
+  });
+
+  it('pide observaciones cuando el producto no llegó bien', () => {
+    const lista = crear();
+    lista.abrirRecepcion(compra({ recepcionConforme: null }));
+    expect(lista.recepcionValida()).toBe(true);
+    lista.recepcion.conforme = false;
+    expect(lista.recepcionValida()).toBe(false);
+    lista.recepcion.observaciones = 'Faltaron 5 libras de frijol';
+    expect(lista.recepcionValida()).toBe(true);
+  });
+
+  it('muestra el estado en palabras', () => {
+    const lista = crear();
+    expect(lista.estadoTexto('registrada')).toBe('Por revisar');
   });
 });

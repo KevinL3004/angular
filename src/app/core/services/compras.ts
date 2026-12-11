@@ -16,9 +16,6 @@ export class ComprasService {
   getAsignacionActiva(escuelaId: string): Observable<ApiResponse<any>> {
     return this.http.get<ApiResponse<any>>(`${this.api}/asignaciones/${escuelaId}/activa`);
   }
-  crearAsignacion(data: any): Observable<ApiResponse<any>> {
-    return this.http.post<ApiResponse<any>>(`${this.api}/asignaciones`, data);
-  }
   cerrarAsignacion(id: string): Observable<ApiResponse<any>> {
     return this.http.patch<ApiResponse<any>>(`${this.api}/asignaciones/${id}/cerrar`, {});
   }
@@ -34,18 +31,9 @@ export class ComprasService {
     return this.http.patch<ApiResponse<any>>(`${this.api}/proveedores/${id}/toggle`, {});
   }
 
-  // Planes
+  // Planes confirmados por la OPF (se generan en Plan de compras)
   getPlanes(escuelaId: string): Observable<ApiResponse<any[]>> {
     return this.http.get<ApiResponse<any[]>>(`${this.api}/planes/${escuelaId}`);
-  }
-  getPlan(id: string): Observable<ApiResponse<any>> {
-    return this.http.get<ApiResponse<any>>(`${this.api}/planes/detalle/${id}`);
-  }
-  crearPlan(data: any): Observable<ApiResponse<any>> {
-    return this.http.post<ApiResponse<any>>(`${this.api}/planes`, data);
-  }
-  aprobarPlan(id: string): Observable<ApiResponse<any>> {
-    return this.http.patch<ApiResponse<any>>(`${this.api}/planes/${id}/aprobar`, {});
   }
 
   // Compras realizadas
@@ -74,8 +62,11 @@ export class ComprasService {
   verificarCompra(id: string): Observable<ApiResponse<any>> {
     return this.http.patch<ApiResponse<any>>(`${this.api}/realizadas/${id}/verificar`, {});
   }
-  rechazarCompra(id: string): Observable<ApiResponse<any>> {
-    return this.http.patch<ApiResponse<any>>(`${this.api}/realizadas/${id}/rechazar`, {});
+  registrarRecepcion(id: string, data: { conforme: boolean; observaciones?: string }): Observable<ApiResponse<any>> {
+    return this.http.patch<ApiResponse<any>>(`${this.api}/realizadas/${id}/recepcion`, data);
+  }
+  rechazarCompra(id: string, motivo: string): Observable<ApiResponse<any>> {
+    return this.http.patch<ApiResponse<any>>(`${this.api}/realizadas/${id}/rechazar`, { motivo });
   }
 
   // Resumen presupuestario

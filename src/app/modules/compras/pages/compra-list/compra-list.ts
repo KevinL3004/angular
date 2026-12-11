@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { finalize } from 'rxjs';
 import { ComprasService } from '../../../../core/services/compras';
-import { EscuelasService } from '../../../../core/services/escuelas';
+import { PlanesService } from '../../../../core/services/planes';
 import { MenusService } from '../../../../core/services/menus';
 import { AuthService } from '../../../../core/services/auth';
 import { PageHeader } from '../../../../shared/components/ui/page-header/page-header';
@@ -36,6 +36,14 @@ export class CompraList implements OnInit {
   compraPendiente: any = null;
   accionPendiente: 'verificar' | 'rechazar' | null = null;
   actualizandoEstado = false;
+  motivoRechazo = '';
+  // Recepción del producto por la OPF.
+  compraRecepcion: any = null;
+  recepcion = { conforme: true, observaciones: '' };
+  guardandoRecepcion = false;
+  resumen: any = null;
+  aviso = '';
+  private readonly miId: string | null;
   guardando = false;
   puedeRegistrar = false;
   puedeRevisar = false;
@@ -47,18 +55,21 @@ export class CompraList implements OnInit {
 
   constructor(
     private readonly comprasService: ComprasService,
-    private readonly escuelasService: EscuelasService,
+    private readonly planesService: PlanesService,
     private readonly menusService: MenusService,
     private readonly auth: AuthService,
     private readonly cdr: ChangeDetectorRef,
   ) {
     const rol = this.auth.rol();
-    this.puedeRegistrar = ['tecnico_mineduc', 'director', 'secretaria_opf'].includes(rol ?? '');
+    // La OPF registra y recibe; la técnico y el director revisan. Nadie revisa su propia compra.
+    this.puedeRegistrar = ['director', 'docente_encargado', 'secretaria_opf'].includes(rol ?? '');
     this.puedeRevisar = ['tecnico_mineduc', 'director'].includes(rol ?? '');
+    this.miId = this.auth.usuario()?.id ?? null;
   }
 
   ngOnInit(): void {
-    this.escuelasService.getAll().subscribe({
+    // Solo las escuelas de la persona (la técnico ve las suyas).
+    this.planesService.escuelas().subscribe({
       next: response => {
         this.escuelas = response.data ?? [];
         if (this.escuelas.length) {
@@ -78,6 +89,7 @@ export class CompraList implements OnInit {
     if (!this.escuelaId) return;
     this.loading = true;
     this.error = '';
+    this.comprasService.getResumen(this.escuelaId).subscribe({ next: response => { this.resumen = response.data ?? null; this.cdr.markForCheck(); } });
     this.comprasService.getPlanes(this.escuelaId).subscribe({ next: response => { this.planes = response.data ?? []; this.cdr.markForCheck(); } });
     this.comprasService.getProveedores(this.escuelaId).subscribe({ next: response => { this.proveedores = response.data ?? []; this.cdr.markForCheck(); } });
     this.comprasService.getCompras(this.escuelaId).pipe(finalize(() => {
@@ -134,7 +146,7 @@ export class CompraList implements OnInit {
     if (datos.numeroFactura) this.nueva.numeroFactura = datos.numeroFactura;
     if (datos.fechaCompra) this.nueva.fechaCompra = datos.fechaCompra;
     if (datos.proveedorId) this.nueva.proveedorId = datos.proveedorId;
-    if (datos.autorizacion) this.nueva.observaciones = `Autorización FEL: ${datos.autorizacion}`;
+    if (datos.autorizacion) this.nueva.autorizacionFel = datos.autorizacion;
     const items = datos.items ?? [];
     this.nueva.items = items.map((item: any) => ({
       alimentoId: item.alimentoId ?? '',
@@ -178,7 +190,7 @@ export class CompraList implements OnInit {
     const payload = {
       ...this.nueva,
       proveedorId: this.nueva.proveedorId || undefined,
-      totalGastadoQ: Math.round(this.total() * 100) / 100,
+      autorizacionFel: this.nueva.autorizacionFel || undefined,
       items: this.nueva.items.map(item => ({
         ...item,
         cantidadComprada: Number(item.cantidadComprada),
@@ -197,6 +209,55 @@ export class CompraList implements OnInit {
   cambiarEstado(compra: any, accion: 'verificar' | 'rechazar'): void {
     this.compraPendiente = compra;
     this.accionPendiente = accion;
+    this.motivoRechazo = '';
+  }
+
+  esMia(compra: any): boolean {
+    return !!this.miId && compra?.registradoPorId === this.miId;
+  }
+
+  // Lo que falta para verificar; vacío si ya se puede.
+  faltaParaVerificar(compra: any): string {
+    if (this.esMia(compra)) return 'Otra persona debe revisar esta compra';
+    const faltan: string[] = [];
+    if (!compra.facturaAdjunta) faltan.push('la factura');
+    if (!compra.numeroFactura) faltan.push('el número de factura');
+    if (!compra.proveedor) faltan.push('el proveedor');
+    else if (!compra.proveedor.nit) faltan.push('el NIT del proveedor');
+    if (!compra.recibidoEn) faltan.push('la recepción');
+    else if (!compra.recepcionConforme) faltan.push('una recepción conforme');
+    return faltan.length ? `Falta ${faltan.join(', ')}` : '';
+  }
+
+  abrirRecepcion(compra: any): void {
+    this.compraRecepcion = compra;
+    this.recepcion = {
+      conforme: compra.recepcionConforme ?? true,
+      observaciones: compra.recepcionObservaciones ?? '',
+    };
+  }
+
+  recepcionValida(): boolean {
+    return this.recepcion.conforme || !!this.recepcion.observaciones.trim();
+  }
+
+  guardarRecepcion(): void {
+    if (!this.compraRecepcion || !this.recepcionValida() || this.guardandoRecepcion) return;
+    this.guardandoRecepcion = true;
+    this.comprasService.registrarRecepcion(this.compraRecepcion.id, {
+      conforme: this.recepcion.conforme,
+      observaciones: this.recepcion.observaciones.trim() || undefined,
+    }).pipe(finalize(() => {
+      this.guardandoRecepcion = false;
+      this.cdr.markForCheck();
+    })).subscribe({
+      next: () => { this.compraRecepcion = null; this.cargar(); },
+      error: error => { this.error = error?.error?.mensaje ?? 'No se pudo guardar la recepción'; this.cdr.markForCheck(); },
+    });
+  }
+
+  estadoTexto(estado: string): string {
+    return ({ registrada: 'Por revisar', verificada: 'Verificada', rechazada: 'Rechazada' } as Record<string, string>)[estado] ?? estado;
   }
 
   verDetalle(compra: any): void {
@@ -257,23 +318,31 @@ export class CompraList implements OnInit {
     if (!this.compraPendiente || !this.accionPendiente || this.actualizandoEstado) return;
     const compra = this.compraPendiente;
     const accion = this.accionPendiente;
+    if (accion === 'rechazar' && !this.motivoRechazo.trim()) return;
     const request = accion === 'verificar'
       ? this.comprasService.verificarCompra(compra.id)
-      : this.comprasService.rechazarCompra(compra.id);
+      : this.comprasService.rechazarCompra(compra.id, this.motivoRechazo.trim());
     this.actualizandoEstado = true;
+    this.aviso = '';
     request.pipe(finalize(() => {
       this.actualizandoEstado = false;
       this.cdr.markForCheck();
     })).subscribe({
-      next: () => { this.compraPendiente = null; this.accionPendiente = null; this.cargar(); },
-      error: () => { this.error = 'No se pudo actualizar la compra'; this.cdr.markForCheck(); },
+      next: response => {
+        // Al verificar, el mensaje dice si algo quedó para sumar a mano al inventario.
+        if (accion === 'verificar') this.aviso = response?.mensaje ?? '';
+        this.compraPendiente = null;
+        this.accionPendiente = null;
+        this.cargar();
+      },
+      error: error => { this.error = error?.error?.mensaje ?? 'No se pudo actualizar la compra'; this.cdr.markForCheck(); },
     });
   }
 
   private formularioVacio() {
     return {
-      planId: '', proveedorId: '', fechaCompra: '', totalGastadoQ: 0,
-      numeroFactura: '', observaciones: '',
+      planId: '', proveedorId: '', fechaCompra: '',
+      numeroFactura: '', autorizacionFel: '', observaciones: '',
       items: [] as { alimentoId: string; cantidadComprada: number; unidad: string; precioUnitarioQ: number }[],
     };
   }

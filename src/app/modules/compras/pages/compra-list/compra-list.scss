@@ -57,3 +57,36 @@
 .fel-hint { color: var(--muted); font-size: 0.85rem; }
 
 .alert p { margin: 4px 0; }
+
+.resumen-compras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.resumen-compras div {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.resumen-compras span { color: var(--muted); font-size: 12px; }
+.resumen-compras strong { color: var(--text); font-size: 16px; }
+
+.radio-group {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+.radio-group label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+td small { display: block; margin-top: 4px; color: var(--muted); }
