@@ -19,6 +19,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Plan de compras', icon: 'shopping_cart', route: '/compras', modulo: 'compras' },
   { label: 'Liquidaciones', icon: 'receipt_long', route: '/liquidaciones', modulo: 'liquidaciones' },
   { label: 'Escuelas', icon: 'school', route: '/escuelas', modulo: 'escuelas' },
+  { label: 'Personas', icon: 'badge', route: '/personas', modulo: 'personas' },
   { label: 'Usuarios', icon: 'people', route: '/users', modulo: 'users' },
 ];
 

@@ -27,7 +27,7 @@
 				<thead>
 					<tr>
 						<th>Usuario</th>
-						<th>Nombre completo</th>
+						<th>Persona</th>
 						<th>Correo</th>
 						<th>Rol</th>
 						<th>Estado</th>
@@ -72,12 +72,37 @@
 	<div class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
 		<div class="modal-head"><h3>{{ editando ? 'Editar usuario' : 'Nuevo usuario' }}</h3><button class="modal-close" type="button" (click)="showModal = false" aria-label="Cerrar"><mat-icon>close</mat-icon></button></div>
 		<div class="modal-body">
-			<div class="form-field"><label>Nombre de usuario</label><input [(ngModel)]="formulario.username" [readonly]="!!editando" [disabled]="!!editando" minlength="4" required></div>
-			<div class="form-field"><label>Nombre completo</label><input [(ngModel)]="formulario.nombreCompleto" required></div>
+			<div class="alert danger" *ngIf="errorModal"><mat-icon>error_outline</mat-icon><span>{{ errorModal }}</span></div>
+
+			<div class="form-field" *ngIf="editando"><label>Persona</label><input [value]="editando.nombreCompleto" disabled></div>
+
+			<fieldset class="persona" *ngIf="!editando">
+				<legend>Persona</legend>
+				<div class="modo">
+					<label><input type="radio" name="modo" value="existente" [(ngModel)]="modoPersona" [disabled]="!personas.length"> Ya registrada</label>
+					<label><input type="radio" name="modo" value="nueva" [(ngModel)]="modoPersona"> Nueva</label>
+				</div>
+				<div class="form-field" *ngIf="modoPersona === 'existente'">
+					<label>Elige la persona</label>
+					<select [(ngModel)]="formulario.personaId" required>
+						<option value="">Seleccionar persona</option>
+						<option *ngFor="let p of personas" [value]="p.id">{{ nombrePersona(p) }}{{ p.correo ? ' · ' + p.correo : '' }}</option>
+					</select>
+				</div>
+				<ng-container *ngIf="modoPersona === 'nueva'">
+					<div class="form-row">
+						<div class="form-field"><label>Nombres</label><input [(ngModel)]="persona.nombres" required maxlength="100"></div>
+						<div class="form-field"><label>Apellidos</label><input [(ngModel)]="persona.apellidos" maxlength="100"></div>
+					</div>
+					<div class="form-field"><label>Teléfono (opcional)</label><input type="tel" [(ngModel)]="persona.telefono" placeholder="5555 5555"></div>
+				</ng-container>
+			</fieldset>
+
+			<div class="form-field"><label>Nombre de usuario</label><input [(ngModel)]="formulario.username" [readonly]="!!editando" [disabled]="!!editando" minlength="4" required autocomplete="off"></div>
 			<div class="form-field"><label>Correo electrónico</label><input type="email" [(ngModel)]="formulario.correo"></div>
 			<div class="form-field"><label>Rol</label><select [(ngModel)]="formulario.rol"><option *ngFor="let role of roles" [value]="role">{{ rolLabels[role] }}</option></select></div>
 			<div class="form-field"><label>{{ editando ? 'Nueva contraseña (opcional)' : 'Contraseña' }}</label><input type="password" [(ngModel)]="formulario.password" [required]="!editando" minlength="8" autocomplete="new-password"></div>
 		</div>
-		<div class="modal-foot"><button class="btn-secondary" type="button" (click)="showModal = false">Cancelar</button><button class="btn-primary" type="button" (click)="guardar()" [disabled]="guardando || !formulario.nombreCompleto || !formulario.username || (!editando && formulario.password.length < 8)">{{ guardando ? 'Guardando...' : 'Guardar' }}</button></div>
+		<div class="modal-foot"><button class="btn-secondary" type="button" (click)="showModal = false">Cancelar</button><button class="btn-primary" type="button" (click)="guardar()" [disabled]="!puedeGuardar">{{ guardando ? 'Guardando...' : 'Guardar' }}</button></div>
 	</div>
 </div>

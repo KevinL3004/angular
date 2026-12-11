@@ -26,6 +26,13 @@ export const routes: Routes = [
                     import('./modules/dashboard/dashboard-module').then(m => m.DashboardModule),
             },
             {
+                path: 'personas',
+                canActivate: [roleGuard],
+                data: { modulo: 'personas' },
+                loadChildren: () =>
+                    import('./modules/personas/personas-module').then(m => m.PersonasModule),
+            },
+            {
                 path: 'users',
                 canActivate: [roleGuard],
                 data: { modulo: 'users' },

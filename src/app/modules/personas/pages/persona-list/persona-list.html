@@ -1,0 +1,87 @@
+<div class="page">
+	<app-page-header title="Personas" subtitle="Quiénes usan el sistema. Cada persona puede tener varios usuarios">
+		<button class="btn-primary" type="button" (click)="abrirCrear()"><mat-icon>add</mat-icon> Nueva persona</button>
+	</app-page-header>
+
+	<form class="card buscador" (ngSubmit)="cargar()">
+		<input type="search" name="q" [(ngModel)]="busqueda" placeholder="Buscar por nombre, apellido o correo" aria-label="Buscar personas">
+		<button class="btn-secondary" type="submit"><mat-icon>search</mat-icon> Buscar</button>
+	</form>
+
+	<app-loading *ngIf="loading"></app-loading>
+
+	<div class="card" *ngIf="!loading">
+		<div class="alert danger" *ngIf="error">
+			<mat-icon>error_outline</mat-icon><span>{{ error }}</span>
+			<button class="btn-secondary" type="button" (click)="cargar()">Reintentar</button>
+		</div>
+
+		<app-empty-state *ngIf="!personas.length && !error" icon="badge"
+			[title]="busqueda ? 'Nadie coincide con la búsqueda' : 'Sin personas registradas'"
+			subtitle="Crea una persona y luego sus usuarios">
+		</app-empty-state>
+
+		<div class="table-wrap" *ngIf="personas.length">
+			<table>
+				<thead>
+					<tr><th>Nombre</th><th>Teléfono</th><th>Correo</th><th>Estado</th><th>Acciones</th></tr>
+				</thead>
+				<tbody>
+					<tr *ngFor="let p of personas">
+						<td class="fw-600">{{ nombre(p) }}</td>
+						<td>{{ p.telefono || '—' }}</td>
+						<td>{{ p.correo || '—' }}</td>
+						<td><span class="badge" [class.green]="p.activo" [class.red]="!p.activo">{{ p.activo ? 'Activa' : 'Inactiva' }}</span></td>
+						<td class="actions">
+							<button class="icon-button" type="button" title="Ver usuarios" aria-label="Ver usuarios" (click)="verUsuarios(p)"><mat-icon>manage_accounts</mat-icon></button>
+							<button class="icon-button" type="button" title="Editar persona" aria-label="Editar persona" (click)="abrirEditar(p)"><mat-icon>edit</mat-icon></button>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+	</div>
+</div>
+
+<div class="modal-bg" *ngIf="showModal" (click)="showModal = false">
+	<form class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()" (ngSubmit)="guardar()" #f="ngForm">
+		<div class="modal-head"><h3>{{ editando ? 'Editar persona' : 'Nueva persona' }}</h3><button class="modal-close" type="button" (click)="showModal = false" aria-label="Cerrar"><mat-icon>close</mat-icon></button></div>
+		<div class="modal-body">
+			<div class="alert danger" *ngIf="errorModal"><mat-icon>error_outline</mat-icon><span>{{ errorModal }}</span></div>
+			<div class="form-row">
+				<div class="form-field"><label>Nombres</label><input name="nombres" [(ngModel)]="formulario.nombres" required minlength="2" maxlength="100"></div>
+				<div class="form-field"><label>Apellidos</label><input name="apellidos" [(ngModel)]="formulario.apellidos" maxlength="100"></div>
+			</div>
+			<div class="form-row">
+				<div class="form-field"><label>Teléfono</label><input name="telefono" type="tel" [(ngModel)]="formulario.telefono" pattern="[0-9+\- ]{8,20}" placeholder="5555 5555"></div>
+				<div class="form-field"><label>Correo de contacto</label><input name="correo" type="email" [(ngModel)]="formulario.correo" email maxlength="150"></div>
+			</div>
+			<label class="check" *ngIf="editando"><input type="checkbox" name="activo" [(ngModel)]="formulario.activo"> Persona activa</label>
+		</div>
+		<div class="modal-foot">
+			<button class="btn-secondary" type="button" (click)="showModal = false">Cancelar</button>
+			<button class="btn-primary" type="submit" [disabled]="guardando || f.invalid">{{ guardando ? 'Guardando...' : 'Guardar' }}</button>
+		</div>
+	</form>
+</div>
+
+<div class="modal-bg" *ngIf="detalle" (click)="detalle = null">
+	<div class="modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+		<div class="modal-head"><h3>Usuarios de {{ nombre(detalle) }}</h3><button class="modal-close" type="button" (click)="detalle = null" aria-label="Cerrar"><mat-icon>close</mat-icon></button></div>
+		<div class="modal-body">
+			<app-loading *ngIf="cargandoDetalle"></app-loading>
+			<p class="vacio" *ngIf="!cargandoDetalle && !detalle.usuarios?.length">Esta persona todavía no tiene usuarios.</p>
+			<ul class="usuarios" *ngIf="!cargandoDetalle && detalle.usuarios?.length">
+				<li *ngFor="let u of detalle.usuarios">
+					<code>{{ u.username }}</code>
+					<span>{{ rolLabels[u.rol] || u.rol }}</span>
+					<span class="badge" [class.green]="u.activo" [class.red]="!u.activo">{{ u.activo ? 'Activo' : 'Inactivo' }}</span>
+				</li>
+			</ul>
+		</div>
+		<div class="modal-foot">
+			<button class="btn-secondary" type="button" (click)="detalle = null">Cerrar</button>
+			<a class="btn-primary" routerLink="/users" [queryParams]="{ persona: detalle.id }"><mat-icon>person_add</mat-icon> Nuevo usuario</a>
+		</div>
+	</div>
+</div>
