@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule, RouterLinkActive } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../../../../core/services/auth';
+import { LayoutService } from '../../../../core/services/layout';
 
 interface NavItem {
   label: string;
@@ -37,5 +38,5 @@ export class Sidebar {
     return this.auth.usuario;
   }
 
-  constructor(private auth: AuthService) { }
+  constructor(private auth: AuthService, public layout: LayoutService) { }
 }

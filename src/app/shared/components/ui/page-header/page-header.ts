@@ -40,6 +40,13 @@ import { MatIconModule } from '@angular/material/icon';
       display: flex;
       gap: 8px;
       flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .header-left { min-width: 0; }
+    @media (max-width: 640px) {
+      .page-header { flex-direction: column; align-items: stretch; margin-bottom: 16px; }
+      .page-title { font-size: 18px; }
+      .header-actions { flex-shrink: 1; }
     }
   `],
 })

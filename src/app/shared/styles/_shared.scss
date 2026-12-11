@@ -405,3 +405,64 @@ table {
         grid-column: auto;
     }
 }
+
+// ── Pantallas chicas ─────────────────────────────────
+// Regla general: nada provoca scroll horizontal de la página.
+// Las tablas se desplazan dentro de su .table-wrap.
+.table-wrap {
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 640px) {
+    .form-row.cols-2,
+    .form-row.cols-3 {
+        grid-template-columns: 1fr;
+    }
+
+    .card {
+        padding: 16px;
+        border-radius: 8px;
+    }
+
+    table {
+        thead th {
+            padding: 8px 10px;
+        }
+
+        tbody td {
+            padding: 10px;
+        }
+    }
+
+    .modal-bg {
+        padding: 8px;
+        align-items: flex-end;
+    }
+
+    .modal-foot,
+    .header-actions {
+        flex-wrap: wrap;
+    }
+
+    .modal {
+        max-width: 100% !important;
+        max-height: 92vh;
+        overflow-y: auto;
+    }
+
+    // Botones y campos más cómodos al tacto
+    .btn-primary,
+    .btn-secondary,
+    .btn-danger,
+    .btn-success {
+        min-height: 40px;
+    }
+
+    .form-field {
+        input,
+        select,
+        textarea {
+            font-size: 16px; // evita el zoom automático de iOS
+        }
+    }
+}

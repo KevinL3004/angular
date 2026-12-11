@@ -10,6 +10,7 @@
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    min-width: 0;
 }
 
 .app-content {
@@ -17,8 +18,20 @@
     padding: 28px;
 }
 
-@media (max-width: 768px) {
+// Sin margen cuando el menú lateral se esconde (ver sidebar.scss).
+@media (max-width: 900px) {
     .app-body {
         margin-left: 0;
+        min-width: 0;
+    }
+
+    .app-content {
+        padding: 20px 16px;
+    }
+}
+
+@media (max-width: 560px) {
+    .app-content {
+        padding: 14px 10px;
     }
 }

@@ -23,8 +23,8 @@ export class ResetPassword {
   showPass = false;
   showPass2 = false;
 
-  private username = sessionStorage.getItem('reset_username') ?? '';
-  private token = sessionStorage.getItem('reset_token') ?? '';
+  private username = '';
+  private token = '';
 
   constructor(
     private fb: FormBuilder,
@@ -32,8 +32,12 @@ export class ResetPassword {
     private router: Router,
     private cdr: ChangeDetectorRef,
   ) {
-    // Si no hay token en sesión, redirigir
-    if (!this.token) this.router.navigate(['/auth/forgot-password']);
+    // El enlace del correo trae #u=usuario&t=token. Se lee y se borra de la barra de direcciones.
+    const datos = new URLSearchParams(window.location.hash.slice(1));
+    this.username = datos.get('u') ?? '';
+    this.token = datos.get('t') ?? '';
+    history.replaceState(history.state, '', window.location.pathname);
+    if (!this.username || !this.token) this.router.navigate(['/auth/forgot-password']);
 
     this.form = this.fb.group({
       newPassword: ['', [Validators.required, Validators.minLength(8)]],
@@ -66,8 +70,6 @@ export class ResetPassword {
       next: (res) => {
         if (res.respuesta === 'success') {
           this.exito = true;
-          sessionStorage.removeItem('reset_username');
-          sessionStorage.removeItem('reset_token');
           setTimeout(() => this.router.navigate(['/auth/login']), 2500);
         } else {
           this.error = res.mensaje;

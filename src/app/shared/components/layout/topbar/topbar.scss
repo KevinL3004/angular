@@ -78,3 +78,36 @@
         color: #fff;
     }
 }
+
+.topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-menu {
+    display: none;
+    background: transparent;
+    border: none;
+    color: #fff;
+    cursor: pointer;
+    padding: 6px;
+    margin-left: -6px;
+    border-radius: 6px;
+}
+
+@media (max-width: 900px) {
+    .topbar {
+        padding: 0 16px;
+    }
+
+    .btn-menu {
+        display: flex;
+    }
+}
+
+@media (max-width: 560px) {
+    .user-details {
+        display: none;
+    }
+}

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../../../../core/services/auth';
+import { LayoutService } from '../../../../core/services/layout';
 import { ROL_LABELS } from '../../../../core/models/user.model';
 
 @Component({
@@ -22,7 +23,7 @@ export class Topbar {
     return rol ? ROL_LABELS[rol] : '';
   });
 
-  constructor(private auth: AuthService) { }
+  constructor(private auth: AuthService, public layout: LayoutService) { }
 
   logout(): void { this.auth.logout(); }
 }

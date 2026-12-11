@@ -1,4 +1,6 @@
-<aside class="sidebar">
+<div class="sidebar-backdrop" *ngIf="layout.menuAbierto()" (click)="layout.cerrarMenu()"></div>
+
+<aside class="sidebar" [class.open]="layout.menuAbierto()">
 
     <div class="sidebar-brand">
         <div class="brand-icon">SI</div>
@@ -6,10 +8,14 @@
             <div class="brand-name">SIPAE</div>
             <div class="brand-sub">Programa Alimentario</div>
         </div>
+        <button type="button" class="btn-cerrar" (click)="layout.cerrarMenu()" aria-label="Cerrar menú">
+            <mat-icon>close</mat-icon>
+        </button>
     </div>
 
     <nav class="sidebar-nav">
-        <a *ngFor="let item of navItems()" [routerLink]="item.route" routerLinkActive="active" class="nav-link">
+        <a *ngFor="let item of navItems()" [routerLink]="item.route" routerLinkActive="active" class="nav-link"
+            (click)="layout.cerrarMenu()">
             <mat-icon>{{ item.icon }}</mat-icon>
             <span>{{ item.label }}</span>
         </a>

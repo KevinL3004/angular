@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -25,7 +25,6 @@ export class ForgotPassword {
   constructor(
     private fb: FormBuilder,
     private http: HttpClient,
-    private router: Router,
     private cdr: ChangeDetectorRef,
   ) {
     this.form = this.fb.group({
@@ -51,12 +50,6 @@ export class ForgotPassword {
         if (res.respuesta === 'success') {
           this.enviado = true;
           this.mensaje = res.mensaje;
-          // En desarrollo el token viene en la respuesta
-          if (res.data?.reset_token) {
-            // Guardarlo temporalmente para ir a reset
-            sessionStorage.setItem('reset_username', this.form.value.username);
-            sessionStorage.setItem('reset_token', res.data.reset_token);
-          }
         } else {
           this.error = res.mensaje;
         }
@@ -65,9 +58,5 @@ export class ForgotPassword {
         this.error = err?.error?.mensaje ?? 'Error de conexión';
       },
     });
-  }
-
-  irAReset(): void {
-    this.router.navigate(['/auth/reset-password']);
   }
 }

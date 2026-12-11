@@ -1,5 +1,9 @@
 <header class="topbar">
     <div class="topbar-left">
+        <button type="button" class="btn-menu" (click)="layout.alternarMenu()" aria-label="Abrir menú"
+            [attr.aria-expanded]="layout.menuAbierto()">
+            <mat-icon>menu</mat-icon>
+        </button>
         <span class="page-title">SIPAE</span>
     </div>
     <div class="topbar-right">
@@ -12,7 +16,7 @@
                 <span class="user-role">{{ rolLabel() }}</span>
             </div>
         </div>
-        <button class="btn-logout" (click)="logout()">
+        <button class="btn-logout" type="button" (click)="logout()" aria-label="Cerrar sesión" title="Cerrar sesión">
             <mat-icon>logout</mat-icon>
         </button>
     </div>

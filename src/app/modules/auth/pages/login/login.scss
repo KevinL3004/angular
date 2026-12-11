@@ -225,3 +225,15 @@
         }
     }
 }
+
+@media (max-width: 480px) {
+    .login-wrap {
+        padding: 16px;
+        align-items: flex-start;
+        padding-top: 8vh;
+    }
+
+    .login-card {
+        padding: 28px 20px;
+    }
+}
