@@ -75,12 +75,13 @@ export const routes: Routes = [
                     import('./modules/compras/compras-module').then(m => m.ComprasModule),
             },
             {
-                path: 'liquidaciones',
+                path: 'cuadre',
                 canActivate: [roleGuard],
-                data: { modulo: 'liquidaciones' },
+                data: { modulo: 'cuadre' },
                 loadChildren: () =>
-                    import('./modules/liquidaciones/liquidaciones-module').then(m => m.LiquidacionesModule),
+                    import('./modules/cuadre/cuadre-module').then(m => m.CuadreModule),
             },
+            { path: 'liquidaciones', redirectTo: 'cuadre', pathMatch: 'full' },
             {
                 path: 'notificaciones',
                 canActivate: [roleGuard],

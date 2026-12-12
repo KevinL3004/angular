@@ -33,6 +33,9 @@ export const ICONO_AVISO: Record<string, string> = {
   cierre_periodo: 'event_busy',
   compra_rechazada: 'report',
   compra_verificada: 'task_alt',
+  cuadre_enviado: 'receipt_long',
+  cuadre_aprobado: 'verified',
+  cuadre_observado: 'rate_review',
 };
 
 /** Sólo se navega a rutas internas de SIPAE. */

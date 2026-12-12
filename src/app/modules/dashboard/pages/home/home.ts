@@ -27,7 +27,7 @@ export class Home implements OnInit {
       { label: 'Menú oficial', icon: 'restaurant_menu', route: '/menus', modulo: 'menus', color: '#2563eb' },
       { label: 'Inventario', icon: 'inventory_2', route: '/inventario', modulo: 'inventario', color: '#16a34a' },
       { label: 'Plan de compras', icon: 'shopping_cart', route: '/compras', modulo: 'compras', color: '#d97706' },
-      { label: 'Liquidaciones', icon: 'receipt_long', route: '/liquidaciones', modulo: 'liquidaciones', color: '#7c3aed' },
+      { label: 'Cuadre', icon: 'receipt_long', route: '/cuadre', modulo: 'cuadre', color: '#7c3aed' },
       { label: 'Escuelas', icon: 'school', route: '/escuelas', modulo: 'escuelas', color: '#0891b2' },
       { label: 'Usuarios', icon: 'people', route: '/users', modulo: 'users', color: '#be185d' },
     ];

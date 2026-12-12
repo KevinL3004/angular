@@ -1,0 +1,270 @@
+<div class="page">
+    <app-page-header title="Cuadre del periodo"
+        subtitle="Lo asignado, lo gastado, las facturas y lo que sobró. El director lo cierra y lo manda a la técnico.">
+    </app-page-header>
+
+    <div class="alert success" *ngIf="aviso" role="status"><mat-icon>check_circle</mat-icon>{{ aviso }}</div>
+    <div class="alert danger" *ngIf="error" role="alert"><mat-icon>error_outline</mat-icon>{{ error }}</div>
+
+    <!-- La técnico: lo que llegó de todas sus escuelas -->
+    <div class="card" *ngIf="esTecnico && porRevisar.length">
+        <h3 class="card-title">Por revisar ({{ porRevisar.length }})</h3>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Escuela</th><th>Periodo</th><th>Gastado</th><th>Saldo</th><th>Enviado</th><th></th></tr></thead>
+                <tbody>
+                    <tr *ngFor="let c of porRevisar">
+                        <td>{{ c.escuela?.nombre }}</td>
+                        <td>{{ c.periodoInicio | date:'dd/MM/yyyy' }} al {{ c.periodoFin | date:'dd/MM/yyyy' }}</td>
+                        <td>Q{{ c.totalGastadoQ | number:'1.2-2' }}</td>
+                        <td>Q{{ c.saldoQ | number:'1.2-2' }}</td>
+                        <td>{{ c.enviadoEn | date:'dd/MM/yyyy h:mm a':'':'es' }}</td>
+                        <td><button class="btn-secondary" type="button" (click)="verDeLista(c)">Revisar</button></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card filtro" *ngIf="escuelas.length > 1">
+        <div class="form-field">
+            <label for="cuadre-escuela">Escuela</label>
+            <select id="cuadre-escuela" [(ngModel)]="escuelaId" (change)="cambiarEscuela()">
+                <option *ngFor="let e of escuelas" [value]="e.id">{{ e.nombre }}</option>
+            </select>
+        </div>
+    </div>
+
+    <app-loading *ngIf="cargando"></app-loading>
+
+    <div class="card" *ngIf="!cargando">
+        <h3 class="card-title">Periodos</h3>
+        <app-empty-state *ngIf="!periodos.length" icon="receipt_long" title="Sin periodos"
+            subtitle="Cuando la técnico asigne presupuesto a la escuela aparecerá aquí"></app-empty-state>
+        <div class="table-wrap" *ngIf="periodos.length">
+            <table>
+                <thead><tr><th>Periodo</th><th>Asignado</th><th>Gastado</th><th>Saldo</th><th>Cuadre</th><th></th></tr></thead>
+                <tbody>
+                    <tr *ngFor="let p of periodos" [class.activo]="detalle?.asignacionId === p.asignacionId">
+                        <td>{{ p.periodoInicio | date:'dd/MM/yyyy' }} al {{ p.periodoFin | date:'dd/MM/yyyy' }}</td>
+                        <td>Q{{ p.montoTotalQ | number:'1.2-2' }}</td>
+                        <td>{{ p.cuadre ? ('Q' + (p.cuadre.totalGastadoQ | number:'1.2-2')) : '—' }}</td>
+                        <td>{{ p.cuadre ? ('Q' + (p.cuadre.saldoQ | number:'1.2-2')) : '—' }}</td>
+                        <td>
+                            <span *ngIf="p.cuadre" class="badge" [ngClass]="color(p.cuadre.estado)">{{ estado(p.cuadre.estado) }}</span>
+                            <span *ngIf="!p.cuadre" class="muted">Sin preparar</span>
+                        </td>
+                        <td class="acciones">
+                            <button *ngIf="p.cuadre" class="btn-secondary" type="button" (click)="ver(p.cuadre.id)">Ver</button>
+                            <button *ngIf="!p.cuadre && esOpf" class="btn-primary" type="button" [disabled]="procesando"
+                                (click)="generar(p)">Preparar cuadre</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <app-loading *ngIf="cargandoDetalle"></app-loading>
+
+    <!-- Detalle -->
+    <section id="cuadre-detalle" class="card detalle" *ngIf="detalle && !cargandoDetalle">
+        <header class="detalle-head">
+            <div>
+                <h3>{{ detalle.resultado.escuela.nombre }}</h3>
+                <p class="muted">
+                    Periodo {{ detalle.periodoInicio | date:'dd/MM/yyyy' }} al {{ detalle.periodoFin | date:'dd/MM/yyyy' }}
+                    · {{ detalle.resultado.estudiantes }} estudiantes
+                    <ng-container *ngIf="detalle.resultado.periodo.diasEfectivos"> · {{ detalle.resultado.periodo.diasEfectivos }} días</ng-container>
+                </p>
+            </div>
+            <span class="badge" [ngClass]="color(detalle.estado)">{{ estado(detalle.estado) }}</span>
+        </header>
+
+        <div class="cifras">
+            <div><span>Asignado</span><strong>Q{{ detalle.resultado.totales.asignadoQ | number:'1.2-2' }}</strong></div>
+            <div><span>Gastado</span><strong>Q{{ detalle.resultado.totales.gastadoQ | number:'1.2-2' }}</strong></div>
+            <div><span>Saldo</span><strong>Q{{ detalle.resultado.totales.saldoQ | number:'1.2-2' }}</strong></div>
+            <div><span>Ejecución</span><strong>{{ detalle.resultado.totales.ejecucionPct | number:'1.0-1' }} %</strong></div>
+            <div [class.bajo]="!detalle.resultado.agriculturaFamiliar.cumple">
+                <span>Agricultura familiar</span>
+                <strong>{{ detalle.resultado.agriculturaFamiliar.porcentaje | number:'1.0-1' }} %</strong>
+                <small>mínimo {{ detalle.resultado.agriculturaFamiliar.minimo }} %</small>
+            </div>
+        </div>
+        <p class="muted pequeno">
+            Planificado Q{{ detalle.resultado.totales.planificadoQ | number:'1.2-2' }}
+            <ng-container *ngIf="detalle.resultado.totales.porVerificarQ"> · por verificar Q{{ detalle.resultado.totales.porVerificarQ | number:'1.2-2' }}</ng-container>
+            <ng-container *ngIf="detalle.resultado.totales.rechazadoQ"> · rechazado Q{{ detalle.resultado.totales.rechazadoQ | number:'1.2-2' }} (no cuenta)</ng-container>
+            <ng-container *ngIf="abierto"> · calculado con los datos de hoy</ng-container>
+        </p>
+
+        <div class="alert warning" *ngIf="detalle.estado === 'observada' && detalle.observaciones">
+            <mat-icon>rate_review</mat-icon>
+            <div><strong>La técnico lo devolvió:</strong> {{ detalle.observaciones }}</div>
+        </div>
+        <div class="alert danger" *ngFor="let b of detalle.resultado.bloqueos"><mat-icon>block</mat-icon>{{ b }}</div>
+        <div class="alert info" *ngIf="detalle.resultado.alertas.length">
+            <mat-icon>info</mat-icon>
+            <ul><li *ngFor="let a of detalle.resultado.alertas">{{ a }}</li></ul>
+        </div>
+
+        <div class="botones">
+            <button class="btn-secondary" type="button" [disabled]="!!descargando" (click)="descargar('pdf')">
+                <mat-icon>picture_as_pdf</mat-icon>{{ descargando === 'pdf' ? 'Descargando...' : 'PDF' }}
+            </button>
+            <button class="btn-secondary" type="button" [disabled]="!!descargando" (click)="descargar('excel')">
+                <mat-icon>table_view</mat-icon>{{ descargando === 'excel' ? 'Descargando...' : 'Excel' }}
+            </button>
+            <button class="btn-secondary" type="button" [disabled]="!!descargando" (click)="descargar('mural')">
+                <mat-icon>campaign</mat-icon>{{ descargando === 'mural' ? 'Descargando...' : 'Mural de transparencia' }}
+            </button>
+            <span class="espacio"></span>
+            <button *ngIf="esDirector && abierto" class="btn-primary" type="button"
+                [disabled]="procesando || !puedeCerrar" (click)="confirmarCierre = true">
+                <mat-icon>send</mat-icon>Cerrar y enviar
+            </button>
+            <ng-container *ngIf="puedeRevisar">
+                <button class="btn-secondary" type="button" [disabled]="procesando" (click)="observando = true">
+                    <mat-icon>undo</mat-icon>Devolver
+                </button>
+                <button class="btn-success" type="button" [disabled]="procesando" (click)="confirmarAprobacion = true">
+                    <mat-icon>task_alt</mat-icon>Aprobar
+                </button>
+            </ng-container>
+        </div>
+        <p class="muted pequeno" *ngIf="esOpf && !esDirector && abierto">El director cierra el cuadre y lo manda a la técnico.</p>
+
+        <nav class="tabs" aria-label="Partes del cuadre">
+            <button type="button" *ngFor="let t of pestanas" [class.active]="pestana === t.id" (click)="pestana = t.id">{{ t.texto }}</button>
+        </nav>
+
+        <ng-container [ngSwitch]="pestana">
+            <div *ngSwitchCase="'facturas'">
+                <app-empty-state *ngIf="!detalle.resultado.facturas.length" icon="receipt" title="Sin facturas"
+                    subtitle="Solo cuentan las compras verificadas"></app-empty-state>
+                <div class="table-wrap" *ngIf="detalle.resultado.facturas.length">
+                    <table>
+                        <thead><tr><th>Fecha</th><th>Proveedor</th><th>NIT</th><th>Factura</th><th>Archivo</th><th class="num">Monto</th></tr></thead>
+                        <tbody>
+                            <tr *ngFor="let f of detalle.resultado.facturas">
+                                <td>{{ f.fecha | date:'dd/MM/yyyy' }}</td>
+                                <td>{{ f.proveedor }} <span class="badge green" *ngIf="f.acreditadoMaga">AF</span></td>
+                                <td>{{ f.nit || '—' }}</td>
+                                <td>{{ f.numero || 'Sin número' }}</td>
+                                <td>{{ f.archivo ? 'Sí' : 'No' }}</td>
+                                <td class="num">Q{{ f.totalQ | number:'1.2-2' }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div *ngSwitchCase="'proveedores'">
+                <app-empty-state *ngIf="!detalle.resultado.proveedores.length" icon="storefront" title="Sin compras verificadas"></app-empty-state>
+                <div class="table-wrap" *ngIf="detalle.resultado.proveedores.length">
+                    <table>
+                        <thead><tr><th>Proveedor</th><th>NIT</th><th>Agricultura familiar</th><th class="num">Compras</th><th class="num">Total</th></tr></thead>
+                        <tbody>
+                            <tr *ngFor="let p of detalle.resultado.proveedores">
+                                <td>{{ p.proveedor }}</td>
+                                <td>{{ p.nit || '—' }}</td>
+                                <td>{{ p.acreditadoMaga ? 'Sí' : 'No' }}</td>
+                                <td class="num">{{ p.compras }}</td>
+                                <td class="num">Q{{ p.totalQ | number:'1.2-2' }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div *ngSwitchCase="'alimentos'">
+                <app-empty-state *ngIf="!detalle.resultado.alimentos.length" icon="restaurant" title="Sin alimentos"
+                    subtitle="No hay plan confirmado ni compras verificadas"></app-empty-state>
+                <div class="table-wrap" *ngIf="detalle.resultado.alimentos.length">
+                    <table>
+                        <thead><tr><th>Alimento</th><th>Unidad</th><th class="num">Planificado</th><th class="num">Comprado</th><th class="num">Diferencia</th><th class="num">Gastado</th><th>Estado</th></tr></thead>
+                        <tbody>
+                            <tr *ngFor="let a of detalle.resultado.alimentos">
+                                <td>{{ a.alimento }}</td>
+                                <td>{{ a.unidad }}</td>
+                                <td class="num">{{ a.planificado | number:'1.0-3' }}</td>
+                                <td class="num">{{ a.comprado | number:'1.0-3' }}</td>
+                                <td class="num">{{ a.diferencia | number:'1.0-3' }}</td>
+                                <td class="num">Q{{ a.gastadoQ | number:'1.2-2' }}</td>
+                                <td><span class="badge" [ngClass]="etiquetaAlimento[a.estado].color">{{ etiquetaAlimento[a.estado].texto }}</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div *ngSwitchCase="'inventario'">
+                <app-empty-state *ngIf="!detalle.resultado.inventario.length" icon="inventory_2" title="No sobró nada en bodega"></app-empty-state>
+                <div class="table-wrap" *ngIf="detalle.resultado.inventario.length">
+                    <table>
+                        <thead><tr><th>Alimento</th><th class="num">Existencia</th><th>Unidad</th></tr></thead>
+                        <tbody>
+                            <tr *ngFor="let i of detalle.resultado.inventario">
+                                <td>{{ i.alimento }}</td>
+                                <td class="num">{{ i.existencia | number:'1.0-3' }}</td>
+                                <td>{{ i.unidad }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div *ngSwitchCase="'historial'">
+                <ol class="historial">
+                    <li *ngFor="let paso of detalle.historial">
+                        <span class="badge" [ngClass]="color(paso.estado)">{{ estado(paso.estado) }}</span>
+                        <span>{{ paso.nombre }} · {{ paso.en | date:'dd/MM/yyyy h:mm a':'':'es' }}</span>
+                        <p *ngIf="paso.observaciones" class="muted">{{ paso.observaciones }}</p>
+                    </li>
+                </ol>
+            </div>
+        </ng-container>
+    </section>
+</div>
+
+<app-confirm-modal
+    [open]="confirmarCierre"
+    title="Cerrar y enviar el cuadre"
+    message="Se congela el cuadre, el periodo se cierra y ya no se pueden registrar compras. La técnico lo recibe en el sistema y por correo con el PDF, el Excel y el mural."
+    [confirmText]="procesando ? 'Enviando...' : 'Cerrar y enviar'"
+    (confirmed)="cerrar()"
+    (cancelled)="confirmarCierre = false">
+</app-confirm-modal>
+
+<app-confirm-modal
+    [open]="confirmarAprobacion"
+    title="Aprobar el cuadre"
+    message="El periodo queda auditado. La escuela recibe el aviso de que lo recibiste."
+    [confirmText]="procesando ? 'Aprobando...' : 'Aprobar'"
+    variant="success"
+    (confirmed)="aprobar()"
+    (cancelled)="confirmarAprobacion = false">
+</app-confirm-modal>
+
+<div class="modal-bg" *ngIf="observando" (click)="observando = false">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="observar-titulo" (click)="$event.stopPropagation()">
+        <header class="modal-head">
+            <h3 id="observar-titulo">Devolver con observaciones</h3>
+            <button class="modal-close" type="button" aria-label="Cerrar" (click)="observando = false"><mat-icon>close</mat-icon></button>
+        </header>
+        <div class="modal-body">
+            <p class="muted">El periodo se abre otra vez para que la escuela corrija y el director lo vuelva a mandar.</p>
+            <div class="form-field">
+                <label for="observaciones">Qué hay que corregir</label>
+                <textarea id="observaciones" rows="4" maxlength="2000" [(ngModel)]="observaciones"></textarea>
+            </div>
+        </div>
+        <footer class="modal-foot">
+            <button class="btn-secondary" type="button" (click)="observando = false">Cancelar</button>
+            <button class="btn-primary" type="button" [disabled]="procesando || observaciones.trim().length < 5" (click)="devolver()">
+                {{ procesando ? 'Enviando...' : 'Devolver' }}
+            </button>
+        </footer>
+    </section>
+</div>

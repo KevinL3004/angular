@@ -18,7 +18,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Planificación', icon: 'event_note', route: '/planificacion', modulo: 'planificacion' },
   { label: 'Inventario', icon: 'inventory_2', route: '/inventario', modulo: 'inventario' },
   { label: 'Plan de compras', icon: 'shopping_cart', route: '/compras', modulo: 'compras' },
-  { label: 'Liquidaciones', icon: 'receipt_long', route: '/liquidaciones', modulo: 'liquidaciones' },
+  { label: 'Cuadre', icon: 'receipt_long', route: '/cuadre', modulo: 'cuadre' },
   { label: 'Escuelas', icon: 'school', route: '/escuelas', modulo: 'escuelas' },
   { label: 'Personas', icon: 'badge', route: '/personas', modulo: 'personas' },
   { label: 'Usuarios', icon: 'people', route: '/users', modulo: 'users' },
